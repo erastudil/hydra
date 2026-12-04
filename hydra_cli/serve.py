@@ -36,6 +36,9 @@ from hydra_cli.providers import (
 )
 
 
+MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024
+
+
 def _error_message(body: str, fallback: str) -> str:
     try:
         parsed = json.loads(body)
@@ -303,6 +306,10 @@ class HydraGatewayHandler(BaseHTTPRequestHandler):
 
         if content_length <= 0:
             self.send_error_json(400, "Request body required")
+            return
+
+        if content_length > MAX_REQUEST_BODY_BYTES:
+            self.send_error_json(413, "Request body too large")
             return
 
         try:

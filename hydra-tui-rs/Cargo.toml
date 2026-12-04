@@ -16,3 +16,9 @@ crossterm = "0.29"
 serde_json = "1"
 unicode-width = "0.2"
 ureq = { version = "2.12", default-features = false, features = ["native-tls"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
