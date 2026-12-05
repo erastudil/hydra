@@ -42,6 +42,7 @@ lerna-debug.log*
 *.key
 *.token
 *.pem
+*credentials*
 
 # OS
 .DS_Store

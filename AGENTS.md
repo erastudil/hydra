@@ -22,7 +22,7 @@ push and merge invariant : push feature branch to `origin`, merge pull request c
 
 ## entrypoints and native law
 
-canonical entrypoints : Windows `bin\hydra.bat` and `hydra.bat`, POSIX `bin/hydra`, Node shim `bin/hydra.js`, Rust TUI `crates\hydra-tui-rs`, and Rust desktop `crates\hydra-desktop-rs`.
+canonical entrypoints : Windows `bin\hydra.bat` and `hydra.bat`, POSIX `bin/hydra`, Node shim `bin/hydra.js`, Rust TUI `hydra-tui-rs`, and Rust desktop `hydra-desktop-rs`.
 
 language law : maintain existing Python router modules in `hydra_cli/` cleanly; author all new standalone tools, TUIs, and desktop components in native Rust (`Documents\AGENTS.md` §9); never build unrequested browser apps.
 
