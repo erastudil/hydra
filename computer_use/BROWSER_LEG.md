@@ -1,4 +1,12 @@
-# browser leg (Playwright, laptop-local)
+# browser leg (RETIRED — historical record only)
+
+status : **RETIRED** by owner rulings (Microsoft Edge banned Nov 10, 2026; Playwright browser leg retired Nov 18, 2026; confirmed Dec 5, 2026). Do not resurrect `browser-venv`, Microsoft Edge, or Playwright on the owner's laptop.
+
+replacement : native Rust Win32/WinRT + Brave CDP computer use lives in `C:\Users\jpm05\Documents\snowgate-agent` (`alfred-cu`). Any browser/Playwright playtesting of web games belongs to **Muse** on the VM.
+
+---
+
+## Historical specification (pre-retirement record)
 
 scope : a dedicated Playwright browser on the owner's laptop for downloads
 that require a logged-in web session (first job: COVER's official MMD
