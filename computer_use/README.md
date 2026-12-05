@@ -2,7 +2,7 @@
 
 scope : sovereign computer use automation engine for hydra agent loops.
 
-subsystem : coordinate clipping, os input simulation, screen capture, composite actions, and playwright automation.
+subsystem : coordinate clipping, os input simulation, screen capture, and composite desktop actions (Playwright browser automation retired Nov 18 / Dec 5, 2026; superseded by native Rust Win32/WinRT + Brave CDP in `Documents\snowgate-agent`, `alfred-cu`).
 
 dialect : progen syntax.
 
@@ -23,7 +23,7 @@ window management : inspect active foreground window, enumerate top-level window
 
 screen capture : grab full screen, bounding boxes, or active window with base64 serialization and synthetic fallback.
 
-browser bridge : playwright chromium integration for dom inspection, element interactions, and pdf exports.
+browser bridge : **RETIRED** (Playwright is no longer a laptop computer-use dependency; native Brave CDP lives in Alfred `alfred-cu`, and browser/Playwright game playtesting belongs to Muse). Legacy Python modules remain in tree only until ported or retired cleanly.
 
 composite browser primitives : fill_form across dictionary of selectors, scroll_until_visible bounded loops, and extract_table_data into structured rows.
 
