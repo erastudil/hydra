@@ -120,18 +120,6 @@ Shared baseline for every cut below, measured on main before the cut and re-meas
 - Dependencies: None.
 - Evidence on completion: Done entry with the session transcript.
 
-### WO-HYDRA-C10 — browser.py hand-rolled page machinery replaced by Playwright's own facilities — cut list H-13
-
-- Outcome: browser.py keeps its Playwright base and drops the hand-rolled surroundings. The file measures 4,316 lines on current main, not the cut list's 3,763. The bespoke DOM_IDLE_SCRIPT idle detection, the html.parser extraction with its four HTMLParser subclasses, and the hand-rolled binary image handling over struct, zlib, and hashlib give way to Playwright's wait_for_load_state and networkidle semantics, locator-based extraction, and screenshot encoding.
-- Home: `hydra_cli/browser.py`.
-- Acceptance criteria:
-  - DOM_IDLE_SCRIPT and the four HTMLParser subclasses are absent; idle waits call Playwright's own facilities.
-  - The browser-leg fixtures, the warehouse manifest batch from the Oct 27 Playwright work, run before and after with extracted content compared per page; every difference is named and accepted in the PR. Idle-detection semantics differ subtly, and the fixture comparison is the containment.
-  - Baseline gates hold.
-- Proving check: the fixture comparison; the symbol-absence grep; verify.py and pytest at baseline.
-- Dependencies: None.
-- Evidence on completion: Done entry with the fixture-comparison artifact.
-
 ### WO-HYDRA-C11 — Alice-on-GCP paths removed — cut list H-03
 
 - Outcome: alice_gcloud.py at 387 lines and alice_cloud_loop.py at 378 lines are deleted, the gcloud branch of alice_chat.py is removed, and the alice_cloud_loop route is out of router.py.

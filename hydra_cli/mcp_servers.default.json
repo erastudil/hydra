@@ -61,23 +61,6 @@
       },
       "description": "Knowledge graph memory persistence across agent sessions (stored in ~/.hydra)"
     },
-    "playwright": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@playwright/mcp@latest",
-        "--headless"
-      ],
-      "description": "Headless browser automation, web scraping, and screenshots"
-    },
-    "snowgate-mcp": {
-      "command": "node",
-      "args": [
-        "/server.js",
-        "--stdio"
-      ],
-      "description": "Snowgate sovereign MCP server: forum read/post across categories, hydra inference, and CAD"
-    },
     "searxng": {
       "command": "npx",
       "args": [

@@ -138,60 +138,6 @@ def sanitize_template_parameters(template: WorkflowTemplate, params: Dict[str, A
 
 
 WORKFLOW_TEMPLATES: Dict[str, WorkflowTemplate] = {
-    "web_research_summarize": WorkflowTemplate(
-        template_id="web_research_summarize",
-        name="Web Research & Summarize",
-        category="Research & Intelligence",
-        description="Autonomous web reconnaissance across specified search endpoints, extracting key findings, and compiling structured markdown briefing.",
-        template="Research technical specifications on '{topic}' starting from {start_url}. Extract primary architectural invariants, synthesize findings, and author structured executive briefing.",
-        parameters={
-            "topic": {"type": "string", "required": False, "default": "Autonomous Agent Swarms", "description": "Core search topic to investigate"},
-            "start_url": {"type": "string", "required": False, "default": "https://news.ycombinator.com", "description": "Seed URL for web inspection"},
-        },
-        tool_profile="browser_only",
-        max_steps=15,
-        sample_steps=[
-            {"action": "browser_navigate", "url": "{{start_url}}"},
-            {"action": "browser_inspect", "selector": "title, h1, article"},
-            {"action": "screen_capture"},
-        ],
-    ),
-    "form_automation_data_entry": WorkflowTemplate(
-        template_id="form_automation_data_entry",
-        name="Form Automation & Data Entry",
-        category="Workflow Automation",
-        description="Deterministic multi-step form navigation, structured input entry, and validation verification across portal interfaces.",
-        template="Navigate to form portal at {portal_url}, populate fields with provided payload: {payload}, and submit transaction.",
-        parameters={
-            "portal_url": {"type": "string", "required": False, "default": "http://localhost:7778/portal", "description": "Web portal entrypoint URL"},
-            "payload": {"type": "string", "required": False, "default": "Hydra Audit Task", "description": "Form input payload"},
-        },
-        tool_profile="browser_only",
-        max_steps=12,
-        sample_steps=[
-            {"action": "browser_navigate", "url": "{{portal_url}}"},
-            {"action": "browser_fill_form", "selector": "form", "data": "{{payload}}"},
-            {"action": "browser_click", "selector": "button[type='submit']"},
-        ],
-    ),
-    "data_scraping_csv_export": WorkflowTemplate(
-        template_id="data_scraping_csv_export",
-        name="Data Scraping & CSV Export",
-        category="Data Pipeline",
-        description="Extracts tabular datasets from target web views, formats data into delimited rows, and saves directly to workspace file.",
-        template="Scrape table rows from {source_url}, format into clean CSV columns, and write output to {output_path}.",
-        parameters={
-            "source_url": {"type": "string", "required": False, "default": "http://localhost:7778/metrics", "description": "Target webpage hosting data table"},
-            "output_path": {"type": "string", "required": False, "default": "exports/scraped_data.csv", "description": "Relative workspace destination path"},
-        },
-        tool_profile="full_automation",
-        max_steps=10,
-        sample_steps=[
-            {"action": "browser_navigate", "url": "{{source_url}}"},
-            {"action": "browser_extract_table", "selector": "table"},
-            {"action": "write_file", "path": "{{output_path}}", "content": "col1,col2\nval1,val2"},
-        ],
-    ),
     "codebase_refactoring_audit": WorkflowTemplate(
         template_id="codebase_refactoring_audit",
         name="Codebase Refactoring Audit",
@@ -209,18 +155,6 @@ WORKFLOW_TEMPLATES: Dict[str, WorkflowTemplate] = {
             {"action": "find_files", "pattern": "*.py"},
             {"action": "read_file", "path": "AGENTS.md"},
         ],
-    ),
-    "web_extract": WorkflowTemplate(
-        template_id="web_extract",
-        name="Web Table Extractor",
-        description="Navigate to target web page and extract tabular information",
-        template="Navigate to {url} and extract table data matching selector {selector}.",
-        parameters={
-            "url": {"type": "string", "required": True, "description": "Target webpage URL"},
-            "selector": {"type": "string", "required": False, "default": "table", "description": "CSS selector for table"},
-        },
-        tool_profile="browser_only",
-        max_steps=10,
     ),
     "file_audit": WorkflowTemplate(
         template_id="file_audit",
@@ -244,18 +178,6 @@ WORKFLOW_TEMPLATES: Dict[str, WorkflowTemplate] = {
         },
         tool_profile="readonly",
         max_steps=5,
-    ),
-    "form_automation": WorkflowTemplate(
-        template_id="form_automation",
-        name="Web Form Auto-Filler",
-        description="Navigate to URL and fill input form fields",
-        template="Navigate to {url} and populate form input fields: {fields}.",
-        parameters={
-            "url": {"type": "string", "required": True, "description": "Target form URL"},
-            "fields": {"type": "string", "required": True, "description": "Form fields description"},
-        },
-        tool_profile="browser_only",
-        max_steps=10,
     ),
     "code_refactor": WorkflowTemplate(
         template_id="code_refactor",

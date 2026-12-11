@@ -46,25 +46,6 @@ DOMAINS = [
         "ttft_timer", "quota_guard", "session_affinity", "token_alignment",
         "end_to_end_proof"
     ]),
-    ("playwright_browser_tests", "hydra_cli/sandbox.py", "playwright", [
-        "dom_idle_latch", "har_recording", "selector_cascade", "screenshot_gate",
-        "cookie_persist", "network_intercept", "console_capture", "a11y_inspection",
-        "viewport_matrix", "form_autofill", "mutation_waiter", "network_idle",
-        "context_isolate", "crash_recovery", "download_verify", "dialog_handler",
-        "iframe_traversal", "geo_emulation", "offline_simulate", "clipboard_verify",
-        "media_abort", "visibility_check", "keyboard_events", "touch_gestures",
-        "dark_mode_test", "status_assert", "worker_telemetry", "service_worker",
-        "canvas_assert", "svg_interaction", "infinite_scroll", "drag_and_drop",
-        "file_upload", "tab_coordinator", "storage_dump", "font_rendering",
-        "ws_interceptor", "vitals_metrics", "cdp_heap_snapshot", "css_transition",
-        "media_playback", "pdf_export", "security_headers", "custom_headers",
-        "trace_recording", "selector_engine", "read_only_assert", "shadow_dom",
-        "content_linter", "process_reaper", "artifact_archive", "rate_limit_test",
-        "promise_rejection", "resize_listener", "focus_trapping", "aria_live",
-        "csp_violation", "lazy_load_check", "lcp_threshold", "dom_serializer",
-        "multi_browser", "worker_pool", "retry_backoff", "cli_runner",
-        "test_suite_proof"
-    ]),
     ("mcp_tool_integrations", "hydra_cli/mcp.py", "mcp", [
         "schema_validator", "heartbeat_keepalive", "multi_namespace", "transport_failover",
         "timeout_guard", "type_coercion", "lazy_spawning", "error_channel",

@@ -29,22 +29,17 @@ logger = logging.getLogger("hydra.agent_runner")
 TOOL_PROFILES: Dict[str, Dict[str, Any]] = {
     "full_automation": {
         "name": "full_automation",
-        "description": "Full access to OS controller, browser automation, and workspace tools",
-        "allowed_categories": ["os", "browser", "workspace"],
+        "description": "Full access to OS controller and workspace tools",
+        "allowed_categories": ["os", "workspace"],
     },
     "full": {
         "name": "full",
-        "description": "Full access to OS controller, browser automation, and workspace tools",
-        "allowed_categories": ["os", "browser", "workspace"],
-    },
-    "browser_only": {
-        "name": "browser_only",
-        "description": "Restricted exclusively to browser automation; OS controller and workspace file operations forbidden",
-        "allowed_categories": ["browser"],
+        "description": "Full access to OS controller and workspace tools",
+        "allowed_categories": ["os", "workspace"],
     },
     "workspace_only": {
         "name": "workspace_only",
-        "description": "Restricted exclusively to workspace files and sandboxed commands; OS controller and browser forbidden",
+        "description": "Restricted exclusively to workspace files and sandboxed commands; OS controller forbidden",
         "allowed_categories": ["workspace"],
     },
     "minimal": {
@@ -59,17 +54,6 @@ TOOL_PROFILES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-BROWSER_ACTIONS: Set[str] = {
-    "browser_navigate",
-    "browser_click",
-    "browser_type",
-    "browser_screenshot",
-    "browser_inspect",
-    "browser_fill_form",
-    "browser_scroll_until_visible",
-    "browser_extract_table",
-    "browser_action",
-}
 
 WORKSPACE_ACTIONS: Set[str] = {
     "read_file",
@@ -125,9 +109,6 @@ READONLY_ACTIONS: Set[str] = {
     "capture_active_window",
     "computer_find_window",
     "computer_capture_active_window",
-    "browser_screenshot",
-    "browser_inspect",
-    "browser_extract_table",
     "window_action",
 }
 
@@ -138,11 +119,6 @@ def is_tool_allowed_under_profile(action: str, profile: str = "full_automation")
 
     if prof in ("full", "full_automation", "all"):
         return True, None
-
-    if prof == "browser_only":
-        if act in BROWSER_ACTIONS or act.startswith("browser_") or act in ("fill_form", "extract_table_data", "scroll_until_visible", "finish", "complete"):
-            return True, None
-        return False, f"Tool '{action}' forbidden under profile 'browser_only'"
 
     if prof == "workspace_only":
         if act in WORKSPACE_ACTIONS or act in ("finish", "complete"):
@@ -324,7 +300,7 @@ class AutonomousAgentRunner:
     def abort(self) -> Dict[str, Any]:
         """
         Trigger immediate emergency abort across active agent loop.
-        Terminates all registered child processes and closes browser sessions cleanly.
+        Terminates all registered child processes cleanly.
         Guarantees loop termination within 100ms of invocation.
         """
         t_start = time.perf_counter()
@@ -349,12 +325,6 @@ class AutonomousAgentRunner:
                     pass
             self._subprocesses.clear()
 
-            # Close browser automation bridge sessions cleanly
-            if self.computer_use and hasattr(self.computer_use, "browser"):
-                try:
-                    self.computer_use.browser.close()
-                except Exception:
-                    pass
 
         self._abort_complete_time = time.perf_counter()
         duration_ms = (self._abort_complete_time - t_start) * 1000.0
@@ -374,7 +344,7 @@ class AutonomousAgentRunner:
 
     def execute_step(self, action: str, **kwargs: Any) -> Dict[str, Any]:
         """
-        Execute single discrete computer use or browser action.
+        Execute single discrete computer use action.
         Evaluates abort event before and after invocation.
         """
         if self._abort_event.is_set():
@@ -769,52 +739,13 @@ class AutonomousAgentRunner:
         except Exception:
             obs["active_window"] = {}
 
-        try:
-            if hasattr(self.computer_use.browser, "get_info"):
-                info = self.computer_use.browser.get_info()
-                if info.get("url"):
-                    obs["browser_url"] = info["url"]
-                    obs["browser_title"] = info.get("title", "")
-        except Exception:
-            pass
         return obs
 
     def _plan_autonomous_step(self, task: str, step_num: int, obs: Dict[str, Any]) -> Dict[str, Any]:
         """Determine next action using ReAct reasoning heuristics."""
         task_lower = task.lower()
 
-        # Step 1: Detect URL navigation
-        if step_num == 1:
-            url_match = re.search(r'(https?://[^\s]+|data:text/html[^\s]+)', task)
-            if url_match:
-                url = url_match.group(1)
-                return {"thought": f"Navigate to URL: {url}", "action": "browser_navigate", "params": {"url": url}}
-            elif "browser" in task_lower or "web" in task_lower or "page" in task_lower:
-                return {"thought": "Navigate to initial web workspace", "action": "browser_navigate", "params": {"url": "data:text/html,<html><body><h1>Hydra ReAct</h1></body></html>"}}
-
-        # Step 2: Form filling
-        if "form" in task_lower or "fill" in task_lower:
-            if step_num == 2:
-                fields = {"input[name='username']": "test_user", "input[name='query']": "hydra automation"}
-                return {"thought": "Fill input form fields", "action": "fill_form", "params": {"fields": fields}}
-            elif step_num >= 3:
-                return {"thought": "Form population verified", "action": "finish", "params": {"summary": "Form populated successfully"}}
-
-        # Step 3: Table extraction
-        if "table" in task_lower or "extract" in task_lower:
-            if step_num == 2:
-                return {"thought": "Extract table data", "action": "extract_table_data", "params": {"selector": "table"}}
-            elif step_num >= 3:
-                return {"thought": "Table extracted", "action": "finish", "params": {"summary": "Table data extracted"}}
-
-        # Step 4: Scroll
-        if "scroll" in task_lower:
-            if step_num == 2:
-                return {"thought": "Scroll until visible", "action": "scroll_until_visible", "params": {"selector": "#content", "max_scrolls": 5}}
-            elif step_num >= 3:
-                return {"thought": "Target element reached", "action": "finish", "params": {"summary": "Scroll complete"}}
-
-        # Step 5: Window
+        # Window
         if "window" in task_lower:
             if step_num == 1:
                 return {"thought": "Find window pattern", "action": "find_window", "params": {"pattern": ".*"}}
@@ -1293,18 +1224,6 @@ def sanitize_template_parameters(template: WorkflowTemplate, params: Dict[str, A
 
 
 WORKFLOW_TEMPLATES: Dict[str, WorkflowTemplate] = {
-    "web_extract": WorkflowTemplate(
-        template_id="web_extract",
-        name="Web Table Extractor",
-        description="Navigate to target web page and extract tabular information",
-        template="Navigate to {url} and extract table data matching selector {selector}.",
-        parameters={
-            "url": {"type": "string", "required": True, "description": "Target webpage URL"},
-            "selector": {"type": "string", "required": False, "default": "table", "description": "CSS selector for table"},
-        },
-        tool_profile="browser_only",
-        max_steps=10,
-    ),
     "file_audit": WorkflowTemplate(
         template_id="file_audit",
         name="Workspace File Security Audit",
@@ -1327,18 +1246,6 @@ WORKFLOW_TEMPLATES: Dict[str, WorkflowTemplate] = {
         },
         tool_profile="readonly",
         max_steps=5,
-    ),
-    "form_automation": WorkflowTemplate(
-        template_id="form_automation",
-        name="Web Form Auto-Filler",
-        description="Navigate to URL and fill input form fields",
-        template="Navigate to {url} and populate form input fields: {fields}.",
-        parameters={
-            "url": {"type": "string", "required": True, "description": "Target form URL"},
-            "fields": {"type": "string", "required": True, "description": "Form fields description"},
-        },
-        tool_profile="browser_only",
-        max_steps=10,
     ),
     "code_refactor": WorkflowTemplate(
         template_id="code_refactor",

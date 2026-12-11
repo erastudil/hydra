@@ -12,7 +12,7 @@ scope : sovereign hydra open swarm kaizen backlog and dequeuer architecture.
 
 dialect : progen instruct.
 
-architecture overview : persistent engineering backlog queue coordinating 520 discrete kaizen tasks across 8 core domains.
+architecture overview : persistent engineering backlog queue coordinating 455 discrete kaizen tasks across 7 core domains.
 
 swarm topology : open swarm consisting of three specialized heads hosted on cheaperinference.
 
@@ -28,7 +28,6 @@ domain context compaction : 65 discrete improvements optimizing sliding recall, 
 
 domain token cache efficiency : 65 discrete improvements isolating immutable invariant prefixes for 100 percent cache hits.
 
-domain playwright browser tests : 65 discrete improvements expanding headless browser verification gates and dom telemetry.
 
 domain mcp tool integrations : 65 discrete improvements hardening lazy loading, schema validation, and stdio transports.
 
@@ -40,7 +39,7 @@ domain ast refactoring tools : 65 discrete improvements implementing ast visitor
 
 domain terminal ui polish : 65 discrete improvements refining ansi truecolor fallbacks, status bars, and console emulation.
 
-total backlog volume : exactly 520 discrete kaizen engineering tasks in kaizen_queue.jsonl.
+total backlog volume : exactly 455 discrete kaizen engineering tasks in kaizen_queue.jsonl.
 
 state ledger primary : kaizen_state.json tracking total, pending, in progress, completed, and failed tasks atomically.
 

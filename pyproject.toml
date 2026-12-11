@@ -35,9 +35,6 @@ dependencies = [
   "prompt_toolkit>=3.0.36",
 ]
 
-[project.optional-dependencies]
-browser = ["playwright>=1.40"]
-
 [project.scripts]
 hydra = "hydra_cli.cli:main"
 

@@ -230,7 +230,7 @@ hydra mcp config
 hydra mcp init --force
 ```
 
-Configuration is read from `~/.hydra/mcp_servers.json` or `./.hydra/mcp_servers.json`. `hydra mcp init` installs the default servers: `filesystem`, `fetch`, `sqlite`, `git`, `github` (Docker), `searxng`, `memory`, and `playwright` (optional/legacy — retired as a laptop dependency in favor of native Rust computer use in Alfred `alfred-cu`; Playwright playtesting runs on Muse's VM only). Servers receive a minimal environment, never your provider API keys, unless the config names a variable in `env` or `env_passthrough`.
+Configuration is read from `~/.hydra/mcp_servers.json` or `./.hydra/mcp_servers.json`. `hydra mcp init` installs the default servers: `filesystem`, `fetch`, `sqlite`, `git`, `github` (Docker), `searxng`, and `memory`. Browser computer use is native Rust in Alfred `alfred-cu` (Brave CDP). Servers receive a minimal environment, never your provider API keys, unless the config names a variable in `env` or `env_passthrough`.
 
 ## External Agent Delegation (Hermes & Pi)
 

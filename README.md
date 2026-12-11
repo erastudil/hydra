@@ -42,7 +42,7 @@ If you have used ChatGPT, Claude, or Gemini in a browser, start with [Getting st
 - Error messages show provider hosts only. URL paths, account ids, and key values are redacted. MCP servers no longer inherit your API keys.
 - Model ids that no provider serves were removed. Single-provider models (Vercel-only fast variants, GLM on CheaperInference) route straight to that provider.
 - `hydra swarm` waits up to 600s for pro or high-effort heads, honors `--max-tokens`, runs the auditor after the other heads so it reviews their code, and prints the provider, model, and cost for each head.
-- Default MCP servers updated: `uvx mcp-server-fetch`, GitHub's official server, SearXNG search via `mcp-searxng` (no Brave API key), Playwright instead of Puppeteer, PostgreSQL removed, SQLite and memory data kept in `~/.hydra`.
+- Default MCP servers updated: `uvx mcp-server-fetch`, GitHub's official server, SearXNG search via `mcp-searxng` (no Brave API key), PostgreSQL removed, SQLite and memory data kept in `~/.hydra`.
 
 ## New in v1.2.0
 
@@ -134,7 +134,6 @@ Registered servers in `~/.hydra/mcp_servers.json` (or `./.hydra/mcp_servers.json
 | `github` | `docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN ghcr.io/github/github-mcp-server` | GitHub's official server: issues, PRs, repositories (needs Docker) |
 | `searxng` | `npx -y mcp-searxng` | Live web search via SearXNG metasearch (set `SEARXNG_URL`, default http://localhost:8080) |
 | `memory` | `npx -y @modelcontextprotocol/server-memory` | Knowledge graph persistence (graph file `~/.hydra/memory.jsonl`, created on first run) |
-| `playwright` | `npx -y @playwright/mcp@latest --headless` | Headless browser automation and screenshots |
 
 Run `hydra mcp init` to copy this template to `~/.hydra/mcp_servers.json`.
 

@@ -71,9 +71,9 @@ CARDS: List[Dict[str, str]] = [
         "kind": "hydra",
         "topic": "hydra mcp",
         "keys": "mcp",
-        "cues": "filesystem fetch sqlite git github searxng memory playwright",
+        "cues": "filesystem fetch sqlite git github searxng memory",
         "comment": (
-            "hydra mcp init installs filesystem, fetch, sqlite, git, GitHub, SearXNG search, memory, and Playwright. "
+            "hydra mcp init installs filesystem, fetch, sqlite, git, GitHub, SearXNG search, and memory. "
             "Sqlite opens ~/.hydra/workspace.db, not emap.db. SearXNG and fetch are not the stack whitelist. "
             "Provider keys are not passed into MCP server processes."
         ),
@@ -176,19 +176,19 @@ CARDS: List[Dict[str, str]] = [
         "cues": "browser weight qwen wasm",
         "comment": (
             "EasyLM runs WebLLM. A model repo must contain mlc-chat-config and parameter shards, plus a wasm lib. "
-            "A PEFT adapter_model.safetensors file is not that layout. Chrome or Edge 113, or Safari 18, is the browser bar."
+            "A PEFT adapter_model.safetensors file is not that layout. A Chromium 113 class browser such as Brave, or Safari 18, is the browser bar."
         ),
     },
     {
-        "card_id": "oss:playwright",
+        "card_id": "oss:brave",
         "kind": "oss",
-        "topic": "playwright",
-        "keys": "playwright browser",
+        "topic": "brave",
+        "keys": "brave browser",
         "cues": "chromium headless screenshot dom",
         "comment": (
-            "Playwright drives a browser: open a public https URL, read the DOM, take a screenshot. "
-            "Alice prefers the Playwright Python driver on the system Chrome channel. "
-            "If that package is absent she uses google-chrome --headless. She does not open private hosts."
+            "Brave is the browser: open a public https URL and read the DOM. "
+            "Alice opens pages with headless Brave; full computer use is native Rust in Alfred alfred-cu over Brave CDP. "
+            "She does not open private hosts."
         ),
     },
     {
@@ -253,7 +253,7 @@ CARDS: List[Dict[str, str]] = [
         "comment": (
             "A frontier chat product is a bundle of functions. The local map is: "
             "facts to stack cards, arithmetic to the calc hand, tools to Hydra hands, "
-            "multi-agent to hydra swarm, browse to Playwright, memory to atoms, "
+            "multi-agent to hydra swarm, browse to Brave, memory to atoms, "
             "files to ripgrep and sqlite, pictures to the see hand, audio to the hear hand, drawings to the draw hand. "
             "A function with no instrument stays a named gap."
         ),
@@ -447,10 +447,10 @@ CARDS: List[Dict[str, str]] = [
         "card_id": "frontier:browse",
         "kind": "frontier",
         "topic": "computer use",
-        "keys": "browse playwright",
-        "cues": "computer page chrome screenshot",
+        "keys": "browse brave",
+        "cues": "computer page brave screenshot",
         "comment": (
-            "Computer use here opens a public https page with Playwright, or with system Chrome if Playwright is absent. "
+            "Computer use here opens a public https page with headless Brave; full computer use is native Rust in Alfred alfred-cu. "
             "She reads the title and the visible text. Private hosts are refused. She does not launch a paid swarm to do it."
         ),
     },

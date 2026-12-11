@@ -26,7 +26,7 @@ canonical entrypoints : Windows `bin\hydra.bat` and `hydra.bat`, POSIX `bin/hydr
 
 language law : maintain existing Python router modules in `hydra_cli/` cleanly; author all new standalone tools, TUIs, and desktop components in native Rust (`C:\Users\jpm05\Documents\AGENTS.md` §9); never build unrequested browser apps; write the fewest lines of code that gets the job done right, keep changes reversible (contained when irreversible), and never ship stubs or fake completion.
 
-computer use & playwright boundary : Playwright is **retired** as a laptop computer-use dependency (owner rulings, Nov 18 & Dec 5, 2026); native Win32/WinRT + Brave CDP in Alfred (`Documents\snowgate-agent`, `alfred-cu`) replaced it. Any browser/Playwright playtesting of web games belongs to **Muse** on the VM — never reinstall Playwright or Edge on this laptop.
+computer use : native Rust Win32/WinRT + Brave CDP in Alfred (`Documents\snowgate-agent`, `alfred-cu`). The browser is Brave, fallback Zen; Chrome or Firefox only when something has to be downloaded.
 
 manifest sync : `install.sh` and `install.ps1` enumerate runtime files under `hydra_cli/` plus `bin/hydra` and `bin/hydra.js`; manifest drift fails verification.
 

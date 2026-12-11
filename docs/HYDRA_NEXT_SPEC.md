@@ -92,9 +92,9 @@ shell : native tool execution with approval modes — always-ask, accept-edits, 
 
 vm execution : sandboxed VM or container per agent session for untrusted code; snapshot, rollback, and destroy on completion; resource caps CPU, RAM, disk, wall-clock per genome.
 
-browser : Playwright-driven Chromium with visible and headless modes; desktop shows live viewport screencast during computer use.
+browser : Brave over CDP with visible and headless modes; desktop shows live viewport screencast during computer use.
 
-computer use : screenshot, click, type, scroll, key actions through Playwright plus OS-level fallback; every action logged with before/after screenshots in transcript; quality benchmark equals Codex and Astra computer-use standard; open models via Playwright accepted as working path.
+computer use : screenshot, click, type, scroll, key actions through native Rust computer use, Alfred alfred-cu: Win32/WinRT + Brave CDP; every action logged with before/after screenshots in transcript; quality benchmark equals Codex and Astra computer-use standard; open models via alfred-cu accepted as working path.
 
 agent environment : every summoned agent receives own VM or container, own browser instance, own terminal per Grok bot environment pattern; environments created on summon and destroyed on completion.
 
@@ -204,7 +204,7 @@ q13 : DECIDED — shell-first staging; milestone 1 core plus secrets plus Rust s
 
 q14 : DECIDED — three-channel steering with operator stipulations; single Enter queues; double Enter steers at next safe point preserving prior instruction; Esc interrupts; Ctrl+Space dictation with Enter to send.
 
-q15 : DECIDED — computer use DOM-first with vision fallback; Playwright accessibility tree and selectors primary; screenshot plus vision grounding on DOM failure or canvas/native targets; fallback vision model may itself be free-tier summon.
+q15 : DECIDED — computer use DOM-first with vision fallback; Brave CDP accessibility tree and selectors primary; screenshot plus vision grounding on DOM failure or canvas/native targets; fallback vision model may itself be free-tier summon.
 
 q16 : DECIDED — automatic breadcrumb context; zero compaction up to 50% of current model window; rules and genomes pinned verbatim; turn-start mini-compact summarizes older turns and keeps recent turns verbatim; pruned verbatim turns cached token-for-token in session notes for 24 hours; after expiry summary plus structured file/API action record survives; new session clears stale expired material; main agent writes main ledger, subagents branch only, controller promotes durable notes.
 

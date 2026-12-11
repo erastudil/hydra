@@ -360,7 +360,7 @@ COMMAND_PALETTE_ACTIONS: Dict[str, Dict[str, Any]] = {
     "agent:set_profile": {
         "id": "agent:set_profile",
         "title": "Set Tool Preset Profile",
-        "description": "Configure agent tool constraints (full, browser_only, workspace_only, readonly)",
+        "description": "Configure agent tool constraints (full, workspace_only, readonly)",
         "category": "agent",
         "endpoint": "/api/agent/profile",
         "method": "POST",

@@ -108,7 +108,7 @@ def _strip_html(html: str) -> tuple[str, str]:
 
 
 def browse(url: str, timeout: int = 25) -> dict:
-    """Open a public page. Playwright if it is installed, otherwise system Chrome."""
+    """Open a public page with headless Brave."""
     target = public_https(url)
     if not target:
         return {
@@ -118,64 +118,24 @@ def browse(url: str, timeout: int = 25) -> dict:
             "answer": "Browse takes a public http or https URL. Private hosts are refused.",
             "next": "give a public https URL",
         }
-    if shutil.which("python3") and _playwright_importable():
-        return _browse_playwright(target, timeout)
-    chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
-    if not chrome:
+    brave = (
+        shutil.which("brave")
+        or shutil.which("brave-browser")
+        or shutil.which("brave.exe")
+        or next((p for p in (
+            r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe",
+            r"C:\Program Files (x86)\BraveSoftware\Brave-Browser\Application\brave.exe",
+        ) if os.path.exists(p)), None)
+    )
+    if not brave:
         return {
             "ok": False,
             "act": "silence-instrument",
             "source": "tool:browse",
-            "answer": "No browser instrument. Install Playwright or Chrome.",
-            "next": "pip install playwright, or install google-chrome",
+            "answer": "No browser instrument. Brave was not found.",
+            "next": "install Brave",
         }
-    return _browse_chrome(chrome, target, timeout)
-
-
-def _playwright_importable() -> bool:
-    try:
-        import playwright  # noqa: F401
-    except ImportError:
-        return False
-    return True
-
-
-def _browse_playwright(url: str, timeout: int) -> dict:
-    from playwright.sync_api import sync_playwright
-
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", headless=True)
-        try:
-            page = browser.new_page()
-
-            def _allow(route):
-                if public_https(route.request.url):
-                    route.continue_()
-                else:
-                    route.abort()
-
-            page.route("**/*", _allow)
-            page.goto(url, wait_until="domcontentloaded", timeout=timeout * 1000)
-            if not public_https(page.url):
-                return {
-                    "ok": False,
-                    "act": "silence-gap",
-                    "source": "tool:playwright",
-                    "answer": "The page left the public web. The body was not read.",
-                    "next": "give a public https URL that stays public",
-                }
-            title = page.title()
-            text = page.inner_text("body")[:1500]
-        finally:
-            browser.close()
-    shown = re.sub(r"\s+", " ", text).strip()
-    return {
-        "ok": True,
-        "act": "say",
-        "source": "tool:playwright",
-        "answer": f"Page: {title or url}\n{shown}",
-        "next": "",
-    }
+    return _browse_brave(brave, target, timeout)
 
 
 def _kill_process_group(proc: subprocess.Popen) -> None:
@@ -190,7 +150,7 @@ def _kill_process_group(proc: subprocess.Popen) -> None:
 
 
 def _read_dom(proc: subprocess.Popen, timeout: int) -> str:
-    """Chrome dump-dom prints the page and then often refuses to exit. Read until </html>."""
+    """Brave dump-dom prints the page and then often refuses to exit. Read until </html>."""
     assert proc.stdout is not None
     fd = proc.stdout.fileno()
     os.set_blocking(fd, False)
@@ -213,11 +173,11 @@ def _read_dom(proc: subprocess.Popen, timeout: int) -> str:
     return b"".join(chunks).decode("utf-8", "replace")
 
 
-def _browse_chrome(chrome: str, url: str, timeout: int) -> dict:
-    profile = Path(tempfile.mkdtemp(prefix="alice-chrome-"))
+def _browse_brave(brave: str, url: str, timeout: int) -> dict:
+    profile = Path(tempfile.mkdtemp(prefix="alice-brave-"))
     proc = subprocess.Popen(
         [
-            chrome,
+            brave,
             "--headless=new",
             "--disable-gpu",
             "--no-sandbox",
@@ -237,15 +197,15 @@ def _browse_chrome(chrome: str, url: str, timeout: int) -> dict:
         return {
             "ok": False,
             "act": "silence-instrument",
-            "source": "tool:chrome",
+            "source": "tool:brave",
             "answer": "The browser did not return a page.",
-            "next": "retry the public URL, or install Playwright",
+            "next": "retry the public URL",
         }
     title, text = _strip_html(stdout)
     return {
         "ok": True,
         "act": "say",
-        "source": "tool:chrome",
+        "source": "tool:brave",
         "answer": f"Page: {title or url}\n{text}",
         "next": "",
     }

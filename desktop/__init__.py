@@ -108,14 +108,6 @@ from desktop.state_snapshotter import (
     reset_workspace_snapshotter,
 )
 
-from desktop.playwright_codegen import (
-    ActionType,
-    RecordedAction,
-    PlaywrightCodeGenerator,
-    PlaywrightActionRecorder,
-    get_action_recorder,
-    reset_action_recorder,
-)
 from desktop.secret_vault import (
     EncryptedSecretRecord,
     SecretVault,
@@ -449,12 +441,6 @@ __all__ = [
     "compute_file_sha256",
     "get_workspace_snapshotter",
     "reset_workspace_snapshotter",
-    "ActionType",
-    "RecordedAction",
-    "PlaywrightCodeGenerator",
-    "PlaywrightActionRecorder",
-    "get_action_recorder",
-    "reset_action_recorder",
     "EncryptedSecretRecord",
     "SecretVault",
     "derive_vault_key",

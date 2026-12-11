@@ -137,11 +137,10 @@ Resolved: sources `docs/QUEUE.md` at origin/main 730d871;
   the Python CLI is legacy with its exit paths recorded in the
   factory language-exit inventory and the C-series cuts; C12 retires
   the Python TUI rendering layer toward hydra-tui-rs.
-- Browser is Brave, always, owner, Nov 10, 2026; Microsoft Edge is
-  banned absolutely. The Hydra Playwright browser leg in its Edge
-  form, driven through the msedge channel, is dead until rebuilt on
-  Brave; C10's browser.py work is Playwright-facility consolidation
-  and does not revive the Edge leg.
+- Browser is Brave, always, owner, Nov 10, 2026; the fallback is
+  Zen, and Chrome or Firefox serve only when something has to be
+  downloaded. Browser computer use is native Rust Win32/WinRT +
+  Brave CDP in Alfred alfred-cu.
 - Steer at the cheap stage, owner, Nov 9, 2026: correctness is
   established at the cheapest stage that can falsify it; a paid call
   is the last step of a verified chain. Benchmarking is killed for

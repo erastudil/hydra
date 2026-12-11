@@ -2713,12 +2713,6 @@ class NativeToolRegistry:
             "compact_context": self.compact_context,
             "retrieve_context": self.retrieve_context,
             "set_todos": self.set_todos,
-            "browser_action": self.browser_action,
-            "browse": self.browse,
-            "click": self.click,
-            "type_text": self.type_text,
-            "screenshot": self.screenshot,
-            "extract_content": self.extract_content,
             "sort_imports": self.sort_imports,
             "detect_p013": self.detect_p013,
             "detect_stubs": self.detect_p013,
@@ -2775,14 +2769,6 @@ class NativeToolRegistry:
             "computer_type_text": self.computer_type_text,
             "computer_window_action": self.computer_window_action,
             "computer_dispatch_action": self.computer_dispatch_action,
-            "browser_pdf_print": self.browser_pdf_print,
-            "browser_network_inspect": self.browser_network_inspect,
-            "browser_fill_form": self.browser_fill_form,
-            "fill_form": self.browser_fill_form,
-            "browser_scroll_until_visible": self.browser_scroll_until_visible,
-            "scroll_until_visible": self.browser_scroll_until_visible,
-            "browser_extract_table": self.browser_extract_table,
-            "extract_table_data": self.browser_extract_table,
             "computer_safe_drag_and_drop": self.computer_safe_drag_and_drop,
             "safe_drag_and_drop": self.computer_safe_drag_and_drop,
             "computer_find_window": self.computer_find_window,
@@ -3498,45 +3484,6 @@ class NativeToolRegistry:
         self.todos = list(validated)
         return format_todos_summary(self.todos)
 
-    def browser_action(
-        self,
-        action: str,
-        url: Optional[str] = None,
-        selector: Optional[str] = None,
-        text: Optional[str] = None,
-        path: Optional[str] = None,
-        full_page: bool = False,
-    ) -> Any:
-        """Execute Playwright browser automation action (browse, click, type, screenshot, extract_content, close)."""
-        from hydra_cli.browser import dispatch_browser_action
-        return dispatch_browser_action(
-            action=action,
-            url=url,
-            selector=selector,
-            text=text,
-            path=path,
-            full_page=full_page,
-        )
-
-    def browse(self, url: str) -> Any:
-        """Navigate to a URL using Playwright browser."""
-        return self.browser_action(action="browse", url=url)
-
-    def click(self, selector: str) -> Any:
-        """Click an element matching selector using Playwright browser."""
-        return self.browser_action(action="click", selector=selector)
-
-    def type_text(self, selector: str, text: str) -> Any:
-        """Type text into an element matching selector using Playwright browser."""
-        return self.browser_action(action="type", selector=selector, text=text)
-
-    def screenshot(self, path: Optional[str] = None, full_page: bool = False) -> Any:
-        """Capture screenshot of current browser page using Playwright browser."""
-        return self.browser_action(action="screenshot", path=path, full_page=full_page)
-
-    def extract_content(self, selector: Optional[str] = None) -> Any:
-        """Extract text content from browser page or element using Playwright browser."""
-        return self.browser_action(action="extract_content", selector=selector)
     def computer_screen_capture(
         self,
         path: Optional[str] = None,
@@ -3621,45 +3568,6 @@ class NativeToolRegistry:
         from hydra_cli.computer_use import get_computer_use_engine
         engine = get_computer_use_engine()
         return engine.dispatch(action, **kwargs)
-
-    def browser_pdf_print(self, path: Optional[str] = None) -> Dict[str, Any]:
-        """Print active Playwright page to PDF."""
-        from hydra_cli.computer_use import get_computer_use_engine
-        engine = get_computer_use_engine()
-        return engine.browser.print_pdf(path=path)
-
-    def browser_network_inspect(self, limit: int = 50) -> Dict[str, Any]:
-        """Inspect recorded network traffic from Playwright browser."""
-        from hydra_cli.computer_use import get_computer_use_engine
-        engine = get_computer_use_engine()
-        return engine.browser.get_network_logs(limit=limit)
-    def browser_fill_form(
-        self,
-        fields: Dict[str, str],
-        form_selector: Optional[str] = None,
-        submit: bool = False,
-    ) -> Dict[str, Any]:
-        """Fill multiple form fields and optionally submit via Playwright."""
-        from hydra_cli.computer_use import get_computer_use_engine
-        engine = get_computer_use_engine()
-        return engine.dispatch("fill_form", fields=fields, form_selector=form_selector, submit=submit)
-
-    def browser_scroll_until_visible(
-        self,
-        selector: str,
-        max_scrolls: int = 10,
-        scroll_step: int = 400,
-    ) -> Dict[str, Any]:
-        """Scroll down page until element matching selector becomes visible."""
-        from hydra_cli.computer_use import get_computer_use_engine
-        engine = get_computer_use_engine()
-        return engine.dispatch("scroll_until_visible", selector=selector, max_scrolls=max_scrolls, scroll_step=scroll_step)
-
-    def browser_extract_table(self, selector: str = "table") -> Dict[str, Any]:
-        """Extract structured tabular data from table element."""
-        from hydra_cli.computer_use import get_computer_use_engine
-        engine = get_computer_use_engine()
-        return engine.dispatch("extract_table_data", selector=selector)
 
     def computer_safe_drag_and_drop(
         self,
@@ -5391,29 +5299,6 @@ class NativeToolRegistry:
             {
                 "type": "function",
                 "function": {
-                    "name": "browser_action",
-                    "description": "Execute Playwright browser automation (browse web pages, click elements, type input, capture screenshots, and extract text content).",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "action": {
-                                "type": "string",
-                                "enum": ["browse", "click", "type", "screenshot", "extract_content", "close"],
-                                "description": "Browser action to execute."
-                            },
-                            "url": {"type": "string", "description": "Target webpage URL (required for 'browse')."},
-                            "selector": {"type": "string", "description": "CSS or text selector (for 'click', 'type', 'extract_content')."},
-                            "text": {"type": "string", "description": "Text to enter into element (for 'type')."},
-                            "path": {"type": "string", "description": "Local file path to save screenshot (for 'screenshot')."},
-                            "full_page": {"type": "boolean", "description": "Whether to capture full scrollable page (for 'screenshot')."}
-                        },
-                        "required": ["action"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
                     "name": "sort_imports",
                     "description": "Organize and sort Python imports using AST analysis. Groups into __future__, stdlib, third-party, and first-party sections with alphabetical symbol sorting.",
                     "parameters": {
@@ -5989,77 +5874,6 @@ class NativeToolRegistry:
                             "target": {"type": "string", "description": "Window title substring or handle for focus."}
                         },
                         "required": ["sub_action"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "browser_pdf_print",
-                    "description": "Print active Playwright browser page to PDF document.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "path": {"type": "string", "description": "Optional file path to save PDF."}
-                        }
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "browser_network_inspect",
-                    "description": "Inspect recorded network requests and responses from Playwright browser.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "limit": {"type": "integer", "description": "Maximum log entries to return (default 50)."}
-                        }
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "browser_fill_form",
-                    "description": "Fill multiple form fields matching dictionary of selectors to values and optionally submit.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "fields": {"type": "object", "description": "Mapping of element selectors to text values."},
-                            "form_selector": {"type": "string", "description": "Optional enclosing form selector."},
-                            "submit": {"type": "boolean", "description": "Whether to submit form after filling (default false)."}
-                        },
-                        "required": ["fields"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "browser_scroll_until_visible",
-                    "description": "Scroll down webpage in bounded increments until element matching selector is visible.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "selector": {"type": "string", "description": "Target element selector to locate."},
-                            "max_scrolls": {"type": "integer", "description": "Maximum scroll iterations (default 10)."},
-                            "scroll_step": {"type": "integer", "description": "Pixel scroll distance per step (default 400)."}
-                        },
-                        "required": ["selector"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "browser_extract_table",
-                    "description": "Extract structured table headers and rows from webpage table element.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "selector": {"type": "string", "description": "Table element selector (default 'table')."}
-                        }
                     }
                 }
             },
