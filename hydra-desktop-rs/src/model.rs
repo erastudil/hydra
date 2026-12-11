@@ -79,7 +79,7 @@ pub const NAV: &[(&str, &str)] = &[
     ("computer", "Computer Use"),
     ("terminal", "Terminal Sandbox"),
 ];
-pub const PROFILES: &[&str] = &["full_automation", "browser_only", "workspace_only", "minimal"];
+pub const PROFILES: &[&str] = &["full_automation", "workspace_only", "minimal"];
 
 /// One ordered piece of a reply: answer text or a tool call with its
 /// result. Segments render in order, so tool output folds into the answer

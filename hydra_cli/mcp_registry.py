@@ -41,6 +41,8 @@ def sanitize_server_configs(servers: Dict[str, Any]) -> Dict[str, Any]:
 
     - Brave search servers are dropped; SearXNG covers web search and
       needs no API key. A `searxng` server takes the dropped slot.
+    - Retired browser-automation servers are dropped outright. Browser
+      computer use is native Rust in Alfred alfred-cu (Brave CDP).
     - `fetch` launched through the npm package
       `@modelcontextprotocol/server-fetch` never existed (npm 404); the
       fetch server ships as the Python `mcp-server-fetch` under uvx.
@@ -54,6 +56,8 @@ def sanitize_server_configs(servers: Dict[str, Any]) -> Dict[str, Any]:
             out[name] = cfg
             continue
         blob = json.dumps(cfg).lower()
+        if any(t in name.lower() or t in blob for t in ("playwright", "msedge")):
+            continue
         if "brave" in name.lower() or "brave" in blob:
             dropped_brave = True
             continue

@@ -104,9 +104,9 @@ def interpret(text: str, personality: str = "chat") -> Reading:
     if re.search(r"\b(draw|sketch|illustrate)\b", lower) or lower.startswith("svg"):
         return done("make", "draw", "draw", raw, "", ["sense:draw"], "instrument")
 
-    if url and re.search(r"\b(browse|open|playwright|visit|screenshot|read the page|look at)\b", lower):
-        command = f"playwright open {url}"
-        return done("do", "browse", "browse", url, command, ["oss:playwright", "frontier:browse"], "instrument")
+    if url and re.search(r"\b(browse|open|visit|screenshot|read the page|look at)\b", lower):
+        command = f"browse {url}"
+        return done("do", "browse", "browse", url, command, ["oss:brave", "frontier:browse"], "instrument")
 
     image_words = re.search(r"\b(screenshot|png|jpg|jpeg|picture|photo|image)\b", lower)
     look_words = re.search(r"\b(look|see|describe|what is in|what's in)\b", lower)

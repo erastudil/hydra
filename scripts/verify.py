@@ -1102,7 +1102,7 @@ def tools_sandbox_and_memory():
         blocked = registry.run_command("rm -rf /")
         assert blocked["status"] == "BLOCKED"
         names = {item["function"]["name"] for item in registry.get_openai_tools()}
-        assert "read_file" in names and "summon" in names and "retrieve_context" in names and "browser_action" in names and "sort_imports" in names and "detect_p013" in names and "measure_complexity" in names and "check_type_annotations" in names and "clean_unused_variables" in names and "lint_docstrings" in names and "fold_constants" in names and "ban_mock_tests" in names and "analyze_wuwei" in names and "detect_p014" in names and "lint_state_vectors" in names and "check_function_length" in names and "check_arg_count" in names and "find_structural_duplicates" in names and "check_narrow_exceptions" in names and "modernize_fstrings" in names and "computer_screen_capture" in names and "computer_mouse_click" in names and "browser_fill_form" in names and "computer_find_window" in names and {"git_status", "git_diff", "git_commit", "git_branch", "start_background_task", "task_output", "stop_background_task"} <= set(names) and len(names) == 53
+        assert "read_file" in names and "summon" in names and "retrieve_context" in names and "sort_imports" in names and "detect_p013" in names and "measure_complexity" in names and "check_type_annotations" in names and "clean_unused_variables" in names and "lint_docstrings" in names and "fold_constants" in names and "ban_mock_tests" in names and "analyze_wuwei" in names and "detect_p014" in names and "lint_state_vectors" in names and "check_function_length" in names and "check_arg_count" in names and "find_structural_duplicates" in names and "check_narrow_exceptions" in names and "modernize_fstrings" in names and "computer_screen_capture" in names and "computer_mouse_click" in names and "computer_find_window" in names and {"git_status", "git_diff", "git_commit", "git_branch", "start_background_task", "task_output", "stop_background_task"} <= set(names) and len(names) == 48
         assert "1: def main():" in registry.dispatch("read_file", {"path": "src/main.py", "start_line": 1, "end_line": 1})
         assert registry.dispatch("nonexistent_tool", {}).get("isError")
         deep = NativeToolRegistry(cwd=root, subagent_depth=3)
@@ -2527,59 +2527,6 @@ def context_management_bounding_and_compaction():
             assert bounded[0]["content"] == "You are Hydra systems engineer."
     finally:
         shutil.rmtree(home, ignore_errors=True)
-
-
-@check
-def playwright_tool_contracts():
-    import os, tempfile
-    from hydra_cli.native_tools import NativeToolRegistry
-    from hydra_cli.browser import PLAYWRIGHT_AVAILABLE
-
-    reg = NativeToolRegistry()
-    assert reg.has_tool("browser_action")
-    assert reg.has_tool("browse")
-    assert reg.has_tool("click")
-    assert reg.has_tool("type_text")
-    assert reg.has_tool("screenshot")
-    assert reg.has_tool("extract_content")
-
-    openai_tools = reg.get_openai_tools()
-    tool_names = [t["function"]["name"] for t in openai_tools]
-    assert "browser_action" in tool_names
-
-    schema = next(t["function"] for t in openai_tools if t["function"]["name"] == "browser_action")
-    assert "browse" in schema["parameters"]["properties"]["action"]["enum"]
-    assert "click" in schema["parameters"]["properties"]["action"]["enum"]
-    assert "type" in schema["parameters"]["properties"]["action"]["enum"]
-    assert "screenshot" in schema["parameters"]["properties"]["action"]["enum"]
-    assert "extract_content" in schema["parameters"]["properties"]["action"]["enum"]
-
-    if PLAYWRIGHT_AVAILABLE:
-        with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:
-            f.write("<html><head><title>Playwright Gate</title></head><body><h1>Hydra Verified</h1><button id='action-btn'>Proceed</button></body></html>")
-            html_path = f.name
-        try:
-            norm_url = f"file:///{html_path.replace(os.sep, '/')}"
-            nav_res = reg.dispatch("browser_action", {"action": "browse", "url": norm_url})
-            assert nav_res["isError"] is False
-            assert nav_res["result"]["title"] == "Playwright Gate"
-
-            ext_res = reg.dispatch("browser_action", {"action": "extract_content"})
-            assert ext_res["isError"] is False
-            assert "Hydra Verified" in ext_res["result"]["content"]
-
-            clk_res = reg.dispatch("browser_action", {"action": "click", "selector": "#action-btn"})
-            assert clk_res["isError"] is False
-
-            cls_res = reg.dispatch("browser_action", {"action": "close"})
-            assert cls_res["isError"] is False
-        finally:
-            if os.path.exists(html_path):
-                os.remove(html_path)
-    else:
-        res = reg.dispatch("browser_action", {"action": "browse", "url": "https://example.com"})
-        assert res["isError"] is True
-        assert "Playwright uninstalled" in res["error"]
 
 
 @check
@@ -5452,10 +5399,10 @@ def mcp_multi_namespace_contracts():
     assert res3 == "srv2:fetch:file.txt"
 
     # 3. Client namespace integration
-    sub_client = McpSubprocessClient("python", ["-c", "pass"], namespace="playwright")
-    assert sub_client.namespace == "playwright"
-    assert sub_client.qualify_tool_name("click") == "playwright__click"
-    assert sub_client.unqualify_tool_name("playwright__click") == "click"
+    sub_client = McpSubprocessClient("python", ["-c", "pass"], namespace="fetch")
+    assert sub_client.namespace == "fetch"
+    assert sub_client.qualify_tool_name("click") == "fetch__click"
+    assert sub_client.unqualify_tool_name("fetch__click") == "click"
     assert sub_client.unqualify_tool_name("other__click") == "other__click"
 
     # 4. Telemetry metrics
@@ -5480,15 +5427,15 @@ def mcp_timeout_guard_contracts():
 
     # 1. Timeout rule resolution
     guard = get_default_timeout_guard()
-    guard.register_rule("playwright_*", 45.0)
+    guard.register_rule("fetch_*", 45.0)
     guard.register_rule("compile_*", 120.0)
 
-    assert guard.resolve_timeout("playwright_click") == 45.0
+    assert guard.resolve_timeout("fetch_click") == 45.0
     assert guard.resolve_timeout("compile_cpp") == 120.0
     assert guard.resolve_timeout("general_calc") == 60.0
 
     # Explicit override precedence
-    assert guard.resolve_timeout("playwright_click", explicit_timeout=10.0) == 10.0
+    assert guard.resolve_timeout("fetch_click", explicit_timeout=10.0) == 10.0
 
     # 2. Timeout telemetry recording
     guard.record_timeout("compile_cpp")
@@ -6524,8 +6471,8 @@ def mcp_log_bridge_contracts():
     router = McpNamespaceRouter()
     r_bridge = create_log_bridge(min_level=McpLogLevel.INFO)
     router.set_log_bridge(r_bridge)
-    r_bridge.info("Router test event", logger="playwright")
-    r_logs = router.get_logs(namespace="playwright")
+    r_bridge.info("Router test event", logger="fetch")
+    r_logs = router.get_logs(namespace="fetch")
     assert len(r_logs) == 1
     assert r_logs[0]["message"] == "Router test event"
 
@@ -6546,1964 +6493,6 @@ def mcp_log_bridge_contracts():
 
     reset_log_bridge()
     reset_namespace_router()
-
-
-@check
-def dom_idle_latch_contracts():
-    from hydra_cli.browser import (
-        DomIdleLatch,
-        create_dom_idle_latch,
-        get_default_dom_idle_latch,
-        reset_dom_idle_latch,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import DomIdleLatch as SandboxDomIdleLatch
-    from hydra_cli import DomIdleLatch as RootDomIdleLatch
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxDomIdleLatch is DomIdleLatch
-    assert RootDomIdleLatch is DomIdleLatch
-
-    reset_dom_idle_latch()
-
-    # 2. Construction and default parameters
-    latch = create_dom_idle_latch(default_idle_ms=150.0, default_max_timeout_ms=4000.0)
-    assert latch.default_idle_ms == 150.0
-    assert latch.default_max_timeout_ms == 4000.0
-
-    # 3. None target boundary check
-    none_res = latch.wait_until_idle(None)
-    assert none_res["is_idle"] is False
-    assert "compliance : not possible" in none_res["error"]
-
-    # 4. Mock page evaluation
-    class MockPlaywrightPage:
-        def __init__(self, is_idle=True, mutations=3):
-            self._is_idle = is_idle
-            self._mutations = mutations
-            self.scripts_run = []
-
-        def evaluate(self, script):
-            self.scripts_run.append(script)
-            return {
-                "is_idle": self._is_idle,
-                "mutations_observed": self._mutations,
-                "ready_state": "complete",
-            }
-
-    mock_page = MockPlaywrightPage(is_idle=True, mutations=4)
-    res = latch.wait_until_idle(mock_page, idle_timeout_ms=100.0, max_timeout_ms=2000.0)
-    assert res["is_idle"] is True
-    assert res["mutations_observed"] == 4
-    assert res["ready_state"] == "complete"
-    assert len(mock_page.scripts_run) == 1
-
-    # Simulated timeout evaluation
-    timeout_mock = MockPlaywrightPage(is_idle=False, mutations=12)
-    t_res = latch.wait_until_idle(timeout_mock)
-    assert t_res["is_idle"] is False
-    assert t_res["mutations_observed"] == 12
-
-    # 5. HTML structure and depth measurement
-    sample_html = "<html><head><title>Test</title></head><body><main><div><p><span>Hello</span></p></div></main></body></html>"
-    depth = latch.measure_dom_depth(sample_html)
-    assert depth >= 6
-
-    span_count = latch.count_elements(sample_html, tag="span")
-    assert span_count == 1
-    total_elements = latch.count_elements(sample_html)
-    assert total_elements >= 7
-
-    # 6. Stability snapshot evaluation
-    stable = latch.evaluate_stability([sample_html, sample_html, sample_html])
-    assert stable is True
-
-    mutated_html = "<html><body><div><span>Modified</span></div></body></html>"
-    unstable = latch.evaluate_stability([sample_html, mutated_html])
-    assert unstable is False
-
-    # 7. Browser action integration
-    if not PLAYWRIGHT_AVAILABLE:
-        act_res = dispatch_browser_action("wait_idle")
-        assert act_res["isError"] is True
-        assert "Playwright uninstalled" in act_res["error"]
-    else:
-        # Playwright available test
-        pass
-
-    # 8. Telemetry metrics and reset
-    met = latch.get_metrics()
-    assert met["total_latches"] >= 3
-    assert met["successful_latches"] >= 1
-    assert met["timed_out_latches"] >= 1
-    assert met["total_wait_ms"] >= 0.0
-
-    latch.reset_metrics()
-    clean_met = latch.get_metrics()
-    assert clean_met["total_latches"] == 0
-    assert clean_met["successful_latches"] == 0
-    assert clean_met["timed_out_latches"] == 0
-
-    latch.reset()
-    assert latch.get_metrics()["total_latches"] == 0
-
-    # 9. Default singleton and helpers
-    reset_dom_idle_latch()
-    default_latch = get_default_dom_idle_latch()
-    assert default_latch is not None
-    assert default_latch.default_idle_ms == 200.0
-
-    reset_dom_idle_latch()
-
-
-@check
-def screenshot_gate_contracts():
-    import tempfile
-    import zlib
-    import struct
-    from hydra_cli.browser import (
-        ScreenshotGate,
-        create_screenshot_gate,
-        get_default_screenshot_gate,
-        reset_screenshot_gate,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import ScreenshotGate as SandboxScreenshotGate
-    from hydra_cli import ScreenshotGate as RootScreenshotGate
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxScreenshotGate is ScreenshotGate
-    assert RootScreenshotGate is ScreenshotGate
-
-    reset_screenshot_gate()
-
-    # 2. Construction and default parameters
-    gate = create_screenshot_gate(default_min_bytes=150, default_max_bytes=100000)
-    assert gate.default_min_bytes == 150
-    assert gate.default_max_bytes == 100000
-
-    # 3. Helper synthesizing test PNG payloads
-    def make_test_png(w: int, h: int, color=(0, 128, 255), checker: bool = False) -> bytes:
-        sig = b"\x89PNG\r\n\x1a\n"
-        ihdr_data = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
-        ihdr_crc = zlib.crc32(b"IHDR" + ihdr_data)
-        ihdr = struct.pack(">I", 13) + b"IHDR" + ihdr_data + struct.pack(">I", ihdr_crc)
-
-        rows = []
-        for y in range(h):
-            row_bytes = bytearray([0])
-            for x in range(w):
-                if checker and ((x // 10) + (y // 10)) % 2 == 0:
-                    row_bytes.extend((255, 255, 255))
-                else:
-                    row_bytes.extend(color)
-            rows.append(bytes(row_bytes))
-        raw_data = b"".join(rows)
-        idat_data = zlib.compress(raw_data)
-        idat_crc = zlib.crc32(b"IDAT" + idat_data)
-        idat = struct.pack(">I", len(idat_data)) + b"IDAT" + idat_data + struct.pack(">I", idat_crc)
-        iend_crc = zlib.crc32(b"IEND")
-        iend = struct.pack(">I", 0) + b"IEND" + struct.pack(">I", iend_crc)
-        return sig + ihdr + idat + iend
-
-    # 4. Dimension parsing across formats
-    png_data = make_test_png(320, 240, checker=True)
-    assert gate.detect_format(png_data) == "png"
-    assert gate.parse_dimensions(png_data) == (320, 240)
-    assert gate.parse_png_dimensions(png_data) == (320, 240)
-
-    sof0_content = struct.pack(">BHHB", 8, 480, 640, 3)
-    sof0 = b"\xff\xc0" + struct.pack(">H", 2 + len(sof0_content)) + sof0_content
-    jpeg_data = b"\xff\xd8" + sof0 + b"\xff\xd9"
-    assert gate.detect_format(jpeg_data) == "jpeg"
-    assert gate.parse_dimensions(jpeg_data) == (640, 480)
-
-    gif_data = b"GIF89a" + struct.pack("<HH", 1024, 768)
-    assert gate.detect_format(gif_data) == "gif"
-    assert gate.parse_dimensions(gif_data) == (1024, 768)
-
-    # 5. Validation on valid image bytes
-    valid_res = gate.validate_image_bytes(png_data, min_width=300, min_height=200)
-    assert valid_res["valid"] is True
-    assert valid_res["format"] == "png"
-    assert valid_res["dimensions"] == (320, 240)
-    assert valid_res["width"] == 320
-    assert valid_res["height"] == 240
-    assert valid_res["size_bytes"] == len(png_data)
-    assert valid_res["is_solid"] is False
-    assert len(valid_res["fingerprint"]) == 64
-
-    # 6. Rejection of solid color image
-    solid_png = make_test_png(100, 100, color=(0, 0, 0), checker=False)
-    solid_res = gate.validate_image_bytes(solid_png)
-    assert solid_res["valid"] is False
-    assert solid_res["is_solid"] is True
-    assert any("solid" in err.lower() for err in solid_res["errors"])
-
-    permissive_gate = create_screenshot_gate(default_min_bytes=50, allow_solid_color=True)
-    perm_res = permissive_gate.validate_image_bytes(solid_png)
-    assert perm_res["valid"] is True
-
-    # 7. Dimensional bounds enforcement
-    too_small_dim = gate.validate_image_bytes(png_data, min_width=500)
-    assert too_small_dim["valid"] is False
-    assert any("width" in err.lower() for err in too_small_dim["errors"])
-
-    too_large_dim = gate.validate_image_bytes(png_data, max_width=200)
-    assert too_large_dim["valid"] is False
-    assert any("width" in err.lower() for err in too_large_dim["errors"])
-
-    # 8. Byte size bounds enforcement
-    too_small_bytes = gate.validate_image_bytes(png_data, min_bytes=1000000)
-    assert too_small_bytes["valid"] is False
-    assert any("byte size" in err.lower() for err in too_small_bytes["errors"])
-
-    empty_res = gate.validate_image_bytes(b"")
-    assert empty_res["valid"] is False
-    assert any("empty" in err.lower() for err in empty_res["errors"])
-
-    # 9. Baseline comparison
-    b_match = gate.compare_baselines(png_data, png_data)
-    assert b_match["match"] is True
-    assert b_match["diff_ratio"] == 0.0
-
-    b_diff = gate.compare_baselines(png_data, solid_png, max_diff_ratio=0.01)
-    assert b_diff["match"] is False
-    assert b_diff["diff_ratio"] > 0.0
-
-    # 10. File validation
-    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-        tmp.write(png_data)
-        tmp_path = tmp.name
-
-    try:
-        f_res = gate.validate_image_file(tmp_path, min_width=300)
-        assert f_res["valid"] is True
-        assert f_res["path"] == tmp_path
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
-
-    missing_res = gate.validate_image_file("nonexistent_screenshot_12345.png")
-    assert missing_res["valid"] is False
-    assert any("not found" in err.lower() for err in missing_res["errors"])
-
-    # 11. Browser action integration
-    if not PLAYWRIGHT_AVAILABLE:
-        act_res = dispatch_browser_action("screenshot_verified")
-        assert act_res["isError"] is True
-        assert "Playwright uninstalled" in act_res["error"]
-
-    # 12. Telemetry and reset
-    met = gate.get_metrics()
-    assert met["total_validations"] >= 5
-    assert met["passed_validations"] >= 1
-    assert met["failed_validations"] >= 1
-
-    gate.reset_metrics()
-    clean_met = gate.get_metrics()
-    assert clean_met["total_validations"] == 0
-    assert clean_met["passed_validations"] == 0
-    assert clean_met["failed_validations"] == 0
-
-    # 13. Default singleton
-    reset_screenshot_gate()
-    default_gate = get_default_screenshot_gate()
-    assert default_gate is not None
-    assert default_gate.default_min_bytes == 100
-    reset_screenshot_gate()
-
-
-@check
-def console_capture_contracts():
-    from hydra_cli.browser import (
-        BrowserConsoleCapture,
-        BrowserConsoleEntry,
-        create_console_capture,
-        get_default_console_capture,
-        reset_console_capture,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import BrowserConsoleCapture as SandboxConsoleCapture
-    from hydra_cli import BrowserConsoleCapture as RootConsoleCapture
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxConsoleCapture is BrowserConsoleCapture
-    assert RootConsoleCapture is BrowserConsoleCapture
-
-    reset_console_capture()
-
-    # 2. Construction and default parameters
-    cap = create_console_capture(max_entries=50, scrub_secrets=True)
-    assert cap.max_entries == 50
-    assert cap.scrub_secrets is True
-
-    # 3. Entry creation and serialization
-    entry = cap.record_entry("log", "Application startup completed", location="app.js:10")
-    assert entry.level == "log"
-    assert entry.text == "Application startup completed"
-    assert entry.location == "app.js:10"
-    d = entry.to_dict()
-    assert d["level"] == "log"
-    assert d["text"] == "Application startup completed"
-    assert d["location"] == "app.js:10"
-
-    # 4. Severity categorization and error tracking
-    assert cap.has_errors() is False
-    cap.record_entry("warn", "Deprecated feature invoked")
-    cap.record_entry("error", "Failed to connect to upstream service")
-    cap.record_page_error("Uncaught ReferenceError: variable is not defined", location="bundle.js:100")
-
-    assert cap.has_errors() is True
-    errors = cap.get_errors()
-    assert len(errors) == 2
-    assert errors[0]["level"] == "error"
-    assert errors[1]["level"] == "pageerror"
-
-    # 5. Secret scrubbing in recorded text
-    cap.record_entry("error", "Auth error: api_key=sk-1234567890abcdef12345678")
-    latest_err = cap.get_errors()[-1]
-    assert "sk-1234567890" not in latest_err["text"]
-    assert "REDACTED_SECRET" in latest_err["text"]
-
-    # 6. Filtering by level and search
-    warn_entries = cap.get_entries(level="warn")
-    assert len(warn_entries) == 1
-    assert "Deprecated" in warn_entries[0]["text"]
-
-    searched = cap.get_entries(search="startup")
-    assert len(searched) == 1
-
-    # 7. Minimum severity filtering
-    high_sev = cap.get_entries(min_level="warn")
-    assert all(e["level"] in ("warn", "warning", "error", "pageerror") for e in high_sev)
-
-    # 8. Limit bounding
-    limited = cap.get_entries(limit=2)
-    assert len(limited) == 2
-
-    # 9. Bounded ring buffer eviction
-    bounded_cap = create_console_capture(max_entries=3)
-    bounded_cap.record_entry("log", "Item 1")
-    bounded_cap.record_entry("log", "Item 2")
-    bounded_cap.record_entry("log", "Item 3")
-    bounded_cap.record_entry("log", "Item 4")
-    bounded_entries = bounded_cap.get_entries()
-    assert len(bounded_entries) == 3
-    assert [e["text"] for e in bounded_entries] == ["Item 2", "Item 3", "Item 4"]
-
-    # 10. Mock Playwright page attach
-    class MockPage:
-        def __init__(self):
-            self.handlers = {}
-        def on(self, event, handler):
-            self.handlers[event] = handler
-
-    class MockConsoleMessage:
-        def __init__(self, msg_type, text):
-            self.type = msg_type
-            self.text = text
-            self.location = {"url": "main.js", "lineNumber": 77}
-
-    mock_page = MockPage()
-    assert cap.attach_to_page(mock_page) is True
-    assert cap.attach_to_page(mock_page) is True
-
-    mock_page.handlers["console"](MockConsoleMessage("info", "Page ready event received"))
-    info_entries = cap.get_entries(level="info")
-    assert any("Page ready event" in e["text"] for e in info_entries)
-
-    mock_page.handlers["pageerror"](Exception("Simulated script exception"))
-    page_errors = cap.get_entries(level="pageerror")
-    assert any("Simulated script exception" in e["text"] for e in page_errors)
-
-    assert cap.attach_to_page(None) is False
-
-    # 11. Clear and reset
-    cap.clear()
-    assert len(cap.get_entries()) == 0
-    assert cap.has_errors() is False
-
-    cap.record_entry("log", "Post-clear item")
-    assert len(cap.get_entries()) == 1
-    cap.reset()
-    assert len(cap.get_entries()) == 0
-    assert cap.get_metrics()["total_captured"] == 0
-
-    # 12. Browser action integration
-    if not PLAYWRIGHT_AVAILABLE:
-        act_res = dispatch_browser_action("console_logs")
-        assert act_res["isError"] is True
-        assert "Playwright uninstalled" in act_res["error"]
-        clear_res = dispatch_browser_action("clear_console")
-        assert clear_res["isError"] is True
-        assert "Playwright uninstalled" in clear_res["error"]
-
-    # 13. Default singleton
-    reset_console_capture()
-    default_cap = get_default_console_capture()
-    assert default_cap is not None
-    assert default_cap.max_entries == 1000
-    reset_console_capture()
-
-
-@check
-def form_autofill_contracts():
-    from hydra_cli.browser import (
-        FormAutofill,
-        create_form_autofill,
-        get_default_form_autofill,
-        reset_form_autofill,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import FormAutofill as SandboxFormAutofill
-    from hydra_cli import FormAutofill as RootFormAutofill
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxFormAutofill is FormAutofill
-    assert RootFormAutofill is FormAutofill
-
-    reset_form_autofill()
-
-    # 2. Construction and default parameters
-    autofill = create_form_autofill(default_timeout_ms=5000.0)
-    assert autofill.default_timeout_ms == 5000.0
-
-    # 3. HTML parsing of complex form structures
-    html_markup = """
-    <html>
-    <body>
-        <form id="login_form">
-            <input type="text" name="username" id="user_in" placeholder="Username" required />
-            <input type="password" name="password" id="pass_in" required />
-            <input type="checkbox" name="remember" id="rem_check" value="1" />
-            <textarea name="bio" id="bio_area">Developer bio</textarea>
-            <select name="tier" id="tier_select"></select>
-            <button type="submit" id="submit_btn">Log In</button>
-        </form>
-        <form id="other_form">
-            <input type="text" name="search" />
-        </form>
-    </body>
-    </html>
-    """
-
-    fields = autofill.parse_form_html(html_markup, form_selector="login_form")
-    assert len(fields) == 6
-    field_names = [f["name"] for f in fields]
-    assert "username" in field_names
-    assert "password" in field_names
-    assert "remember" in field_names
-    assert "bio" in field_names
-    assert "tier" in field_names
-
-    # Check un-scoped parse returns all forms
-    all_fields = autofill.parse_form_html(html_markup)
-    assert len(all_fields) == 7
-
-    # 4. Payload validation
-    valid_payload = {"username": "alice", "password": "securepassword123"}
-    res_valid = autofill.validate_form_payload(valid_payload, required_fields=["username", "password"])
-    assert res_valid["valid"] is True
-    assert len(res_valid["missing_fields"]) == 0
-
-    invalid_payload = {"username": "alice", "password": ""}
-    res_invalid = autofill.validate_form_payload(invalid_payload, required_fields=["username", "password", "email"])
-    assert res_invalid["valid"] is False
-    assert "email" in res_invalid["missing_fields"]
-    assert "password" in res_invalid["empty_fields"]
-
-    # 5. Mock Playwright page interaction
-    class MockLocator:
-        def __init__(self, sel):
-            self.sel = sel
-            self.filled_text = None
-            self.checked_state = None
-            self.selected_options = None
-            self.clicked = False
-            self.first = self
-
-        def fill(self, text, timeout=None):
-            self.filled_text = text
-            return None
-
-        def check(self, timeout=None):
-            self.checked_state = True
-            return None
-
-        def uncheck(self, timeout=None):
-            self.checked_state = False
-            return None
-
-        def select_option(self, values, timeout=None):
-            self.selected_options = values
-            return None
-
-        def click(self, timeout=None):
-            self.clicked = True
-            return None
-
-    class MockPage:
-        def __init__(self):
-            self.locators = {}
-
-        def locator(self, sel):
-            if sel not in self.locators:
-                self.locators[sel] = MockLocator(sel)
-            return self.locators[sel]
-
-        def content(self):
-            return html_markup
-
-    mock_page = MockPage()
-    fill_plan = {
-        "#user_in": "tester_bob",
-        "#pass_in": "hunter2",
-        "#rem_check": True,
-        "#tier_select": ["pro"],
-    }
-    fill_res = autofill.fill_form(mock_page, fill_plan, form_selector="#login_form", submit=True)
-    assert fill_res["fields_filled"] == 4
-    assert fill_res["submitted"] is True
-    assert mock_page.locators["#login_form #user_in"].filled_text == "tester_bob"
-    assert mock_page.locators["#login_form #pass_in"].filled_text == "hunter2"
-    assert mock_page.locators["#login_form #rem_check"].checked_state is True
-
-    # 6. Page inspection via inspect_form
-    inspect_res = autofill.inspect_form(mock_page, form_selector="login_form")
-    assert inspect_res["isError"] is False
-    assert inspect_res["count"] == 6
-
-    # 7. None target boundary check
-    none_res = autofill.fill_form(None, {"#field": "value"})
-    assert none_res["isError"] is True
-    assert "compliance : not possible" in none_res["error"]
-
-    none_inspect = autofill.inspect_form(None)
-    assert none_inspect["isError"] is True
-    assert "compliance : not possible" in none_inspect["error"]
-
-    # 8. Browser action integration
-    if not PLAYWRIGHT_AVAILABLE:
-        act_res = dispatch_browser_action("autofill", text='{"#name": "val"}')
-        assert act_res["isError"] is True
-        assert "Playwright uninstalled" in act_res["error"]
-
-    # 9. Telemetry metrics and reset
-    met = autofill.get_metrics()
-    assert met["total_autofills"] >= 2
-    assert met["fields_filled"] >= 4
-    assert met["forms_submitted"] >= 1
-    assert met["failures"] >= 1
-
-    autofill.reset_metrics()
-    clean_met = autofill.get_metrics()
-    assert clean_met["total_autofills"] == 0
-    assert clean_met["fields_filled"] == 0
-    assert clean_met["forms_submitted"] == 0
-    assert clean_met["failures"] == 0
-
-    # 10. Default singleton
-    reset_form_autofill()
-    default_autofill = get_default_form_autofill()
-    assert default_autofill is not None
-    assert default_autofill.default_timeout_ms == 15000.0
-    reset_form_autofill()
-
-
-@check
-def mutation_waiter_contracts():
-    from hydra_cli.browser import (
-        MutationWaiter,
-        create_mutation_waiter,
-        get_default_mutation_waiter,
-        reset_mutation_waiter,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import MutationWaiter as SandboxMutationWaiter
-    from hydra_cli import MutationWaiter as RootMutationWaiter
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxMutationWaiter is MutationWaiter
-    assert RootMutationWaiter is MutationWaiter
-
-    reset_mutation_waiter()
-
-    # 2. Construction and default parameters
-    waiter = create_mutation_waiter(default_timeout_ms=4000.0, default_selector="#app")
-    assert waiter.default_timeout_ms == 4000.0
-    assert waiter.default_selector == "#app"
-
-    # 3. HTML snapshot mutation detection
-    h1 = "<div>Initial state</div>"
-    h2 = "<div>Updated dynamic state</div>"
-    diff = waiter.detect_mutations(h1, h2)
-    assert diff["mutated"] is True
-    assert diff["length_difference"] > 0
-    assert diff["old_length"] == len(h1)
-
-    same = waiter.detect_mutations(h1, h1)
-    assert same["mutated"] is False
-    assert same["length_difference"] == 0
-
-    # 4. Mock Playwright page evaluation
-    class MockPage:
-        def __init__(self, mutated=True, timed_out=False, count=2):
-            self.mutated = mutated
-            self.timed_out = timed_out
-            self.count = count
-            self.scripts = []
-
-        def evaluate(self, script):
-            self.scripts.append(script)
-            return {
-                "success": self.mutated and not self.timed_out,
-                "mutated": self.mutated,
-                "timed_out": self.timed_out,
-                "mutations_observed": self.count,
-            }
-
-    mock_page = MockPage(mutated=True, timed_out=False, count=5)
-    res = waiter.wait_for_mutation(mock_page, selector="#target", timeout_ms=3000.0)
-    assert res["isError"] is False
-    assert res["mutated"] is True
-    assert res["timed_out"] is False
-    assert res["mutations_observed"] == 5
-    assert len(mock_page.scripts) == 1
-
-    # Simulated timeout evaluation
-    timeout_mock = MockPage(mutated=False, timed_out=True, count=0)
-    t_res = waiter.wait_for_mutation(timeout_mock, selector="#container")
-    assert t_res["isError"] is False
-    assert t_res["mutated"] is False
-    assert t_res["timed_out"] is True
-
-    # 5. None target boundary check
-    none_res = waiter.wait_for_mutation(None)
-    assert none_res["isError"] is True
-    assert "compliance : not possible" in none_res["error"]
-
-    # 6. Browser action integration
-    if not PLAYWRIGHT_AVAILABLE:
-        act_res = dispatch_browser_action("wait_for_mutation", selector="#test")
-        assert act_res["isError"] is True
-        assert "Playwright uninstalled" in act_res["error"]
-
-    # 7. Telemetry metrics and reset
-    met = waiter.get_metrics()
-    assert met["total_waits"] >= 2
-    assert met["successful_waits"] >= 1
-    assert met["timed_out_waits"] >= 1
-
-    waiter.reset_metrics()
-    clean_met = waiter.get_metrics()
-    assert clean_met["total_waits"] == 0
-    assert clean_met["successful_waits"] == 0
-    assert clean_met["timed_out_waits"] == 0
-
-    # 8. Default singleton
-    reset_mutation_waiter()
-    default_waiter = get_default_mutation_waiter()
-    assert default_waiter is not None
-    assert default_waiter.default_timeout_ms == 10000.0
-    reset_mutation_waiter()
-
-
-@check
-def network_idle_contracts():
-    from hydra_cli.browser import (
-        NetworkIdleLatch,
-        create_network_idle_latch,
-        get_default_network_idle_latch,
-        reset_network_idle_latch,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import NetworkIdleLatch as SandboxNetworkIdleLatch
-    from hydra_cli import NetworkIdleLatch as RootNetworkIdleLatch
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxNetworkIdleLatch is NetworkIdleLatch
-    assert RootNetworkIdleLatch is NetworkIdleLatch
-
-    reset_network_idle_latch()
-
-    # 2. Construction and default parameters
-    latch = create_network_idle_latch(
-        default_idle_ms=250.0,
-        default_timeout_ms=4000.0,
-        default_max_inflight=1,
-        ignored_patterns=[r"/metrics", r"/beacon"],
-    )
-    assert latch.default_idle_ms == 250.0
-    assert latch.default_timeout_ms == 4000.0
-    assert latch.default_max_inflight == 1
-
-    # 3. Request lifecycle tracking
-    assert latch.is_idle() is True
-    assert latch.get_inflight_count() == 0
-
-    latch.record_request("req1", "https://api.hydra.local/v1/models")
-    assert latch.get_inflight_count() == 1
-    assert latch.is_idle() is True
-
-    latch.record_request("req2", "https://api.hydra.local/v1/completions")
-    assert latch.get_inflight_count() == 2
-    assert latch.is_idle() is False
-
-    # 4. Filter ignored patterns
-    latch.record_request("req3", "https://api.hydra.local/metrics/ping")
-    assert latch.get_inflight_count() == 2
-
-    # 5. Settlement via finished and failed
-    latch.record_finished("req1")
-    assert latch.get_inflight_count() == 1
-    assert latch.is_idle() is True
-
-    latch.record_failed("req2")
-    assert latch.get_inflight_count() == 0
-    assert latch.is_idle() is True
-
-    # 6. Mock Playwright page interaction
-    class MockPage:
-        def __init__(self, succeed=True):
-            self.succeed = succeed
-            self.handlers = {}
-            self.states_waited = []
-
-        def on(self, event, handler):
-            self.handlers[event] = handler
-
-        def wait_for_load_state(self, state, timeout=None):
-            self.states_waited.append(state)
-            if not self.succeed:
-                raise RuntimeError("Simulated timeout waiting for networkidle")
-            return None
-
-    class MockRequest:
-        def __init__(self, url):
-            self.url = url
-
-    mock_page = MockPage(succeed=True)
-    assert latch.attach_to_page(mock_page) is True
-    assert latch.attach_to_page(mock_page) is True
-
-    r_obj = MockRequest("https://cdn.local/app.js")
-    mock_page.handlers["request"](r_obj)
-    assert latch.get_inflight_count() == 1
-
-    mock_page.handlers["requestfinished"](r_obj)
-    assert latch.get_inflight_count() == 0
-
-    wait_res = latch.wait_until_idle(mock_page, timeout_ms=2000.0)
-    assert wait_res["is_idle"] is True
-    assert "networkidle" in mock_page.states_waited
-
-    fail_page = MockPage(succeed=False)
-    fail_res = latch.wait_until_idle(fail_page, timeout_ms=1000.0)
-    assert fail_res["is_idle"] is False
-    assert "Simulated timeout" in fail_res["error"]
-
-    # 7. None target boundary check
-    none_res = latch.wait_until_idle(None)
-    assert none_res["is_idle"] is False
-    assert "compliance : not possible" in none_res["error"]
-
-    # 8. Browser action integration
-    if not PLAYWRIGHT_AVAILABLE:
-        act_res = dispatch_browser_action("network_idle")
-        assert act_res["isError"] is True
-        assert "Playwright uninstalled" in act_res["error"]
-
-    # 9. Telemetry metrics and reset
-    met = latch.get_metrics()
-    assert met["total_requests"] >= 3
-    assert met["finished_requests"] >= 2
-    assert met["failed_requests"] >= 1
-    assert met["total_waits"] >= 2
-    assert met["successful_waits"] >= 1
-    assert met["timed_out_waits"] >= 1
-
-    latch.reset_metrics()
-    clean_met = latch.get_metrics()
-    assert clean_met["total_requests"] == 0
-    assert clean_met["finished_requests"] == 0
-    assert clean_met["failed_requests"] == 0
-    assert clean_met["total_waits"] == 0
-
-    latch.reset()
-    assert latch.get_inflight_count() == 0
-
-    # 10. Default singleton
-    reset_network_idle_latch()
-    default_latch = get_default_network_idle_latch()
-    assert default_latch is not None
-    assert default_latch.default_idle_ms == 500.0
-    reset_network_idle_latch()
-
-
-@check
-def download_verify_contracts():
-    import tempfile
-    import hashlib
-    import os
-    from hydra_cli.browser import (
-        DownloadVerifier,
-        create_download_verifier,
-        get_default_download_verifier,
-        reset_download_verifier,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import DownloadVerifier as SandboxDownloadVerifier
-    from hydra_cli import DownloadVerifier as RootDownloadVerifier
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxDownloadVerifier is DownloadVerifier
-    assert RootDownloadVerifier is DownloadVerifier
-
-    reset_download_verifier()
-
-    # 2. Construction and default parameters
-    tmp_d = tempfile.mkdtemp(prefix="hydra_test_dl_")
-    verifier = create_download_verifier(default_download_dir=tmp_d)
-    assert verifier.default_download_dir == tmp_d
-
-    # 3. Magic type detection
-    assert verifier.detect_magic_type(b"%PDF-1.7 payload") == "pdf"
-    assert verifier.detect_magic_type(b"PK\x03\x04zipdata") == "zip"
-    assert verifier.detect_magic_type(b"\x1f\x8bgzcontent") == "gzip"
-    assert verifier.detect_magic_type(b'{"alpha": 1, "beta": 2}') == "json"
-    assert verifier.detect_magic_type(b"Plain text report") == "text"
-    assert verifier.detect_magic_type(b"") == "empty"
-
-    # 4. Checksum computation
-    payload = b"Hydra test artifact download payload verification"
-    sha = hashlib.sha256(payload).hexdigest()
-    assert verifier.compute_checksum(payload, "sha256") == sha
-    md5 = hashlib.md5(payload).hexdigest()
-    assert verifier.compute_checksum(payload, "md5") == md5
-
-    # 5. Byte verification
-    pass_bytes = verifier.verify_bytes(payload, expected_hash=sha, min_bytes=10, max_bytes=1000)
-    assert pass_bytes["valid"] is True
-    assert pass_bytes["size_bytes"] == len(payload)
-    assert pass_bytes["sha256"] == sha
-
-    fail_bytes = verifier.verify_bytes(payload, expected_hash="0000000000000000000000000000000000000000000000000000000000000000")
-    assert fail_bytes["valid"] is False
-    assert any("mismatch" in e.lower() for e in fail_bytes["errors"])
-
-    # 6. File verification
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp_f:
-        tmp_f.write(b'{"status": "ready"}')
-        tmp_path = tmp_f.name
-
-    try:
-        f_res = verifier.verify_download(tmp_path, expected_extension="json", min_bytes=5)
-        assert f_res["valid"] is True
-        assert f_res["magic_type"] == "json"
-
-        ext_res = verifier.verify_download(tmp_path, expected_extension="pdf")
-        assert ext_res["valid"] is False
-        assert any("extension mismatch" in e.lower() for e in ext_res["errors"])
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
-
-    missing_res = verifier.verify_download("nonexistent_download_file_9876.zip")
-    assert missing_res["valid"] is False
-    assert any("not found" in e.lower() for e in missing_res["errors"])
-
-    # 7. Mock Playwright page interaction
-    class MockPage:
-        def __init__(self):
-            self.handlers = {}
-
-        def on(self, event, handler):
-            self.handlers[event] = handler
-
-    class MockDownload:
-        def __init__(self, filename):
-            self.suggested_filename = filename
-            self.url = "https://cdn.hydra.local/files/" + filename
-            self.saved_path = None
-
-        def save_as(self, path):
-            self.saved_path = path
-
-    mock_page = MockPage()
-    assert verifier.attach_to_page(mock_page) is True
-    assert verifier.attach_to_page(mock_page) is True
-
-    dl_obj = MockDownload("dataset.zip")
-    mock_page.handlers["download"](dl_obj)
-    assert verifier.get_metrics()["total_downloads_tracked"] == 1
-    dl_records = verifier.get_downloads()
-    assert len(dl_records) == 1
-    assert dl_records[0]["filename"] == "dataset.zip"
-
-    assert verifier.attach_to_page(None) is False
-
-    # 8. Browser action integration
-    if not PLAYWRIGHT_AVAILABLE:
-        act_res = dispatch_browser_action("verify_download", path="dummy.zip")
-        assert act_res["isError"] is True
-        assert "Playwright uninstalled" in act_res["error"]
-
-    # 9. Telemetry metrics and reset
-    met = verifier.get_metrics()
-    assert met["total_verifications"] >= 3
-    assert met["passed_verifications"] >= 2
-    assert met["failed_verifications"] >= 1
-
-    verifier.reset_metrics()
-    clean_met = verifier.get_metrics()
-    assert clean_met["total_verifications"] == 0
-    assert clean_met["passed_verifications"] == 0
-    assert clean_met["failed_verifications"] == 0
-
-    verifier.reset()
-    assert len(verifier.get_downloads()) == 0
-
-    # 10. Default singleton
-    reset_download_verifier()
-    default_verifier = get_default_download_verifier()
-    assert default_verifier is not None
-    assert "downloads" in default_verifier.default_download_dir
-    reset_download_verifier()
-
-
-@check
-def iframe_traversal_contracts():
-    from hydra_cli.browser import (
-        IframeTraversal,
-        create_iframe_traversal,
-        get_default_iframe_traversal,
-        reset_iframe_traversal,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import IframeTraversal as SandboxIframeTraversal
-    from hydra_cli import IframeTraversal as RootIframeTraversal
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxIframeTraversal is IframeTraversal
-    assert RootIframeTraversal is IframeTraversal
-
-    reset_iframe_traversal()
-
-    # 2. Construction and metrics
-    engine = create_iframe_traversal(max_depth=5)
-    assert engine.max_depth == 5
-    m0 = engine.get_metrics()
-    assert m0["total_traversals"] == 0
-    assert m0["frames_discovered"] == 0
-    assert m0["actions_executed"] == 0
-    assert m0["errors_encountered"] == 0
-
-    # 3. HTML parsing and attribute extraction
-    sample_html = (
-        "<html><body>"
-        "<iframe id=\"main_frame\" name=\"login_frame\" src=\"https://auth.local/login\" "
-        "title=\"Login Portal\" sandbox=\"allow-scripts allow-forms\">"
-        "<p>Fallback text</p>"
-        "</iframe>"
-        "<div class=\"widget\">"
-        "<iframe id=\"chat_frame\" name=\"support_widget\" src=\"https://chat.local/embed\" class=\"embed-ui\"></iframe>"
-        "</div>"
-        "</body></html>"
-    )
-    frames = engine.inspect_html(sample_html)
-    assert len(frames) == 2
-    assert frames[0]["id"] == "main_frame"
-    assert frames[0]["name"] == "login_frame"
-    assert frames[0]["src"] == "https://auth.local/login"
-    assert frames[0]["title"] == "Login Portal"
-    assert "allow-scripts" in frames[0]["sandbox"]
-    assert frames[1]["id"] == "chat_frame"
-    assert frames[1]["name"] == "support_widget"
-    assert frames[1]["class"] == "embed-ui"
-
-    # Empty string handling
-    assert engine.inspect_html("") == []
-    assert engine.inspect_html(None) == []
-
-    # 4. Live page tree and hierarchy modeling
-    class TestFrame:
-        """Structured frame representation for verification."""
-        def __init__(self, name, url, child_frames=None, detached=False):
-            self.name = name
-            self.url = url
-            self.child_frames = child_frames or []
-            self.detached = detached
-            self.clicked_selectors = []
-            self.filled_inputs = {}
-
-        def is_detached(self):
-            return self.detached
-
-        def evaluate(self, expr):
-            return "eval:" + str(expr)
-
-        def inner_text(self, selector="body"):
-            return "content:" + self.name + ":" + selector
-
-        def click(self, selector):
-            self.clicked_selectors.append(selector)
-            return None
-
-        def fill(self, selector, text):
-            self.filled_inputs[selector] = text
-            return None
-
-    class TestPage:
-        """Structured page representation for verification."""
-        def __init__(self, main_frame):
-            self.main_frame = main_frame
-            self.frames = [main_frame] + main_frame.child_frames
-
-        def frame(self, name=None, url=None):
-            for f in self.frames:
-                if name and f.name == name:
-                    return f
-                if url and hasattr(url, "search") and url.search(f.url):
-                    return f
-            return None
-
-        def frame_locator(self, selector):
-            return TestFrame("locator_frame", "https://local/frame", detached=False)
-
-    child1 = TestFrame("nested_auth", "https://auth.local/nested")
-    child2 = TestFrame("payment_gate", "https://pay.local/gateway")
-    root = TestFrame("main_portal", "https://app.local", [child1, child2])
-    test_page = TestPage(root)
-
-    # 5. Tree construction
-    tree = engine.get_frame_tree(test_page)
-    assert tree["name"] == "main_portal"
-    assert tree["child_count"] == 2
-    assert len(tree["children"]) == 2
-    assert tree["children"][0]["name"] == "nested_auth"
-    assert tree["children"][1]["name"] == "payment_gate"
-
-    # 6. Flat frame listing
-    flat_list = engine.list_frames(test_page)
-    assert len(flat_list) == 3
-    assert flat_list[0]["name"] == "main_portal"
-    assert flat_list[0]["is_main"] is True
-    assert flat_list[1]["is_main"] is False
-
-    # 7. Frame lookup by identifier
-    found_by_name = engine.find_frame(test_page, name="nested_auth")
-    assert found_by_name is child1
-
-    found_by_url = engine.find_frame(test_page, url_pattern=r"pay\.local")
-    assert found_by_url is child2
-
-    found_by_selector = engine.find_frame(test_page, selector="iframe#pay")
-    assert found_by_selector is not None
-
-    missing = engine.find_frame(test_page, name="nonexistent_frame")
-    assert missing is None
-
-    # 8. Frame interaction execution
-    eval_res = engine.execute_in_frame(child1, "evaluate", expression="2 + 2")
-    assert eval_res["valid"] is True
-    assert eval_res["result"] == "eval:2 + 2"
-
-    content_res = engine.execute_in_frame(child1, "extract_content", selector="#header")
-    assert content_res["valid"] is True
-    assert content_res["result"] == "content:nested_auth:#header"
-
-    click_res = engine.execute_in_frame(child2, "click", selector="#submit-payment")
-    assert click_res["valid"] is True
-    assert "#submit-payment" in child2.clicked_selectors
-
-    type_res = engine.execute_in_frame(child2, "type", selector="#card-number", text="4111222233334444")
-    assert type_res["valid"] is True
-    assert child2.filled_inputs["#card-number"] == "4111222233334444"
-
-    # Detached and error cases
-    dead_frame = TestFrame("detached_frame", "https://dead.local", detached=True)
-    dead_res = engine.execute_in_frame(dead_frame, "click", selector="#button")
-    assert dead_res["valid"] is False
-    assert "detached" in dead_res["error"].lower()
-
-    none_res = engine.execute_in_frame(None, "click", selector="#button")
-    assert none_res["valid"] is False
-    assert "not possible" in none_res["error"]
-
-    unsupported_res = engine.execute_in_frame(child1, "unsupported_action")
-    assert unsupported_res["valid"] is False
-    assert "unsupported" in unsupported_res["error"].lower()
-
-    # 9. Browser action dispatch
-    if not PLAYWRIGHT_AVAILABLE:
-        action_res = dispatch_browser_action("list_frames")
-        assert action_res["isError"] is True
-        assert "Playwright uninstalled" in action_res["error"]
-
-    # 10. Telemetry and reset
-    metrics = engine.get_metrics()
-    assert metrics["total_traversals"] >= 2
-    assert metrics["frames_discovered"] >= 2
-    assert metrics["actions_executed"] >= 6
-    assert metrics["errors_encountered"] >= 3
-
-    engine.reset_metrics()
-    clean_metrics = engine.get_metrics()
-    assert clean_metrics["total_traversals"] == 0
-    assert clean_metrics["actions_executed"] == 0
-    assert clean_metrics["errors_encountered"] == 0
-
-    # 11. Singleton lifecycle
-    reset_iframe_traversal()
-    default_traversal = get_default_iframe_traversal()
-    assert default_traversal is not None
-    assert default_traversal.max_depth == 10
-    reset_iframe_traversal()
-
-@check
-def media_abort_contracts():
-    from hydra_cli.browser import (
-        MediaAbortController,
-        create_media_abort,
-        get_default_media_abort,
-        reset_media_abort,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import MediaAbortController as SandboxMediaAbortController
-    from hydra_cli import MediaAbortController as RootMediaAbortController
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxMediaAbortController is MediaAbortController
-    assert RootMediaAbortController is MediaAbortController
-
-    reset_media_abort()
-
-    # 2. Construction and default metrics
-    ctrl = create_media_abort()
-    m0 = ctrl.get_metrics()
-    assert m0["enabled"] is True
-    assert m0["total_intercepted"] == 0
-    assert m0["aborted_requests"] == 0
-    assert m0["allowed_requests"] == 0
-
-    # 3. Decision logic for media extensions and resource types
-    assert ctrl.should_abort("https://cdn.local/banner.png") is True
-    assert ctrl.should_abort("https://cdn.local/photo.jpg") is True
-    assert ctrl.should_abort("https://cdn.local/video.mp4") is True
-    assert ctrl.should_abort("https://cdn.local/font.woff2") is True
-    assert ctrl.should_abort("https://cdn.local/sound.mp3") is True
-    assert ctrl.should_abort("https://api.local/data.json", resource_type="fetch") is False
-    assert ctrl.should_abort("https://api.local/pixel", resource_type="image") is True
-    assert ctrl.should_abort("https://api.local/tracker", resource_type="ping") is True
-
-    # Empty and invalid URL checks
-    assert ctrl.should_abort("") is False
-    assert ctrl.should_abort(None) is False
-
-    # 4. Custom allowlist and blocklist patterns
-    custom = create_media_abort(
-        allow_urls=[r"allowed-logo\.png"],
-        block_urls=[r"blocked-analytics\.js"],
-    )
-    assert custom.should_abort("https://cdn.local/allowed-logo.png") is False
-    assert custom.should_abort("https://cdn.local/other-logo.png") is True
-    assert custom.should_abort("https://cdn.local/blocked-analytics.js") is True
-
-    # 5. Enable and disable controls
-    ctrl.disable()
-    assert ctrl.should_abort("https://cdn.local/banner.png") is False
-    assert ctrl.get_metrics()["enabled"] is False
-    ctrl.enable()
-    assert ctrl.should_abort("https://cdn.local/banner.png") is True
-    assert ctrl.get_metrics()["enabled"] is True
-
-    # 6. Page route interception simulation
-    class TestRequest:
-        """Structured request representation for verification."""
-        def __init__(self, url, resource_type):
-            self.url = url
-            self._res_type = resource_type
-
-        def resource_type(self):
-            return self._res_type
-
-    class TestRoute:
-        """Structured route representation for verification."""
-        def __init__(self, url, resource_type):
-            self.request = TestRequest(url, resource_type)
-            self.aborted = False
-            self.continued = False
-            self.abort_reason = None
-
-        def abort(self, reason=None):
-            self.aborted = True
-            self.abort_reason = reason
-            return None
-
-        def continue_(self):
-            self.continued = True
-            return None
-
-    class TestPage:
-        """Structured page representation for route registration."""
-        def __init__(self):
-            self.routes = {}
-
-        def route(self, pattern, handler):
-            self.routes[pattern] = handler
-            return None
-
-    page = TestPage()
-    assert ctrl.attach_to_page(page) is True
-    assert ctrl.attach_to_page(page) is True
-    assert ctrl.attach_to_page(None) is False
-
-    # Intercept image route
-    r_img = TestRoute("https://cdn.local/graphic.png", "image")
-    page.routes["**/*"](r_img)
-    assert r_img.aborted is True
-    assert r_img.abort_reason == "blockedbyclient"
-    assert r_img.continued is False
-
-    # Intercept document route
-    r_doc = TestRoute("https://app.local/index.html", "document")
-    page.routes["**/*"](r_doc)
-    assert r_doc.aborted is False
-    assert r_doc.continued is True
-
-    # 7. Telemetry metrics and URL buffer
-    m1 = ctrl.get_metrics()
-    assert m1["total_intercepted"] == 2
-    assert m1["aborted_requests"] == 1
-    assert m1["allowed_requests"] == 1
-
-    aborted_urls = ctrl.get_aborted_urls()
-    assert len(aborted_urls) == 1
-    assert aborted_urls[0] == "https://cdn.local/graphic.png"
-
-    # Reset metrics
-    ctrl.reset_metrics()
-    m_clean = ctrl.get_metrics()
-    assert m_clean["total_intercepted"] == 0
-    assert m_clean["aborted_requests"] == 0
-    assert len(ctrl.get_aborted_urls()) == 0
-
-    # 8. Browser action dispatch
-    if not PLAYWRIGHT_AVAILABLE:
-        action_res = dispatch_browser_action("enable_media_abort")
-        assert action_res["isError"] is True
-        assert "Playwright uninstalled" in action_res["error"]
-
-    # 9. Singleton lifecycle
-    reset_media_abort()
-    default_ctrl = get_default_media_abort()
-    assert default_ctrl is not None
-    assert default_ctrl.enabled is True
-    reset_media_abort()
-
-@check
-def visibility_check_contracts():
-    from hydra_cli.browser import (
-        VisibilityChecker,
-        create_visibility_checker,
-        get_default_visibility_checker,
-        reset_visibility_checker,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import VisibilityChecker as SandboxVisibilityChecker
-    from hydra_cli import VisibilityChecker as RootVisibilityChecker
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxVisibilityChecker is VisibilityChecker
-    assert RootVisibilityChecker is VisibilityChecker
-
-    reset_visibility_checker()
-
-    # 2. Construction and default metrics
-    checker = create_visibility_checker(default_timeout_ms=3000.0)
-    assert checker.default_timeout_ms == 3000.0
-    m0 = checker.get_metrics()
-    assert m0["total_checks"] == 0
-    assert m0["visible_count"] == 0
-    assert m0["hidden_count"] == 0
-    assert m0["missing_count"] == 0
-
-    # 3. Static HTML visibility inspection
-    html_markup = (
-        "<div id=\"app-shell\">"
-        "<button id=\"submit-btn\" style=\"display: inline-block; opacity: 1;\">Submit</button>"
-        "<button id=\"cancel-btn\" style=\"display: none;\">Cancel</button>"
-        "<div id=\"overlay\" style=\"visibility: hidden;\">Overlay</div>"
-        "<span id=\"ghost-text\" style=\"opacity: 0.0;\">Ghost</span>"
-        "<input id=\"secret-token\" hidden />"
-        "</div>"
-    )
-
-    r_vis = checker.inspect_html(html_markup, "#submit-btn")
-    assert r_vis["exists"] is True
-    assert r_vis["is_visible"] is True
-    assert r_vis["display"] == "inline-block"
-
-    r_none = checker.inspect_html(html_markup, "#cancel-btn")
-    assert r_none["exists"] is True
-    assert r_none["is_visible"] is False
-    assert r_none["display"] == "none"
-
-    r_hidden = checker.inspect_html(html_markup, "#overlay")
-    assert r_hidden["exists"] is True
-    assert r_hidden["is_visible"] is False
-    assert r_hidden["visibility"] == "hidden"
-
-    r_ghost = checker.inspect_html(html_markup, "#ghost-text")
-    assert r_ghost["exists"] is True
-    assert r_ghost["is_visible"] is False
-    assert r_ghost["opacity"] == 0.0
-
-    r_attr = checker.inspect_html(html_markup, "#secret-token")
-    assert r_attr["exists"] is True
-    assert r_attr["is_visible"] is False
-    assert r_attr["has_hidden_attr"] is True
-
-    r_absent = checker.inspect_html(html_markup, "#nonexistent-element")
-    assert r_absent["exists"] is False
-    assert r_absent["is_visible"] is False
-
-    # Empty and invalid inputs
-    assert checker.inspect_html("", "#btn")["exists"] is False
-    assert checker.inspect_html(html_markup, "")["exists"] is False
-
-    # 4. Mock Page and Locator inspection
-    class TestLocator:
-        """Structured locator representation for verification."""
-        def __init__(self, visible=True, box=None):
-            self._visible = visible
-            self._box = box or {"x": 50, "y": 50, "width": 120, "height": 40}
-
-        @property
-        def first(self):
-            return self
-
-        def count(self):
-            return 1
-
-        def is_visible(self):
-            return self._visible
-
-        def is_enabled(self):
-            return True
-
-        def is_editable(self):
-            return False
-
-        def bounding_box(self):
-            return self._box
-
-        def wait_for(self, state="visible", timeout=5000):
-            return None
-
-    class TestPage:
-        """Structured page representation for verification."""
-        def __init__(self, locator_inst):
-            self._loc = locator_inst
-            self.viewport_size = {"width": 1280, "height": 800}
-
-        def locator(self, selector):
-            return self._loc
-
-    loc_visible = TestLocator(visible=True)
-    page_vis = TestPage(loc_visible)
-    vis_res = checker.check_visibility(page_vis, "#submit-btn")
-    assert vis_res["exists"] is True
-    assert vis_res["is_visible"] is True
-    assert vis_res["in_viewport"] is True
-    assert vis_res["bounding_box"]["width"] == 120
-
-    # Out of viewport bounds check
-    loc_out = TestLocator(visible=True, box={"x": 2000, "y": 3000, "width": 100, "height": 50})
-    page_out = TestPage(loc_out)
-    out_res = checker.check_visibility(page_out, "#footer-link")
-    assert out_res["exists"] is True
-    assert out_res["in_viewport"] is False
-
-    # Zero size bounds check
-    loc_zero = TestLocator(visible=True, box={"x": 10, "y": 10, "width": 0, "height": 0})
-    page_zero = TestPage(loc_zero)
-    zero_res = checker.check_visibility(page_zero, "#zero-span")
-    assert zero_res["in_viewport"] is False
-
-    # 5. Wait for visibility state
-    wait_ok = checker.wait_for_visibility(page_vis, "#submit-btn", visible=True)
-    assert wait_ok["success"] is True
-    assert wait_ok["target_state"] == "visible"
-
-    wait_none = checker.wait_for_visibility(None, "#submit-btn")
-    assert wait_none["success"] is False
-
-    # 6. Telemetry and reset
-    metrics = checker.get_metrics()
-    assert metrics["total_checks"] >= 9
-    assert metrics["visible_count"] >= 2
-    assert metrics["hidden_count"] >= 4
-    assert metrics["missing_count"] >= 1
-
-    checker.reset_metrics()
-    clean_metrics = checker.get_metrics()
-    assert clean_metrics["total_checks"] == 0
-    assert clean_metrics["visible_count"] == 0
-    assert clean_metrics["hidden_count"] == 0
-
-    # 7. Browser action dispatch
-    if not PLAYWRIGHT_AVAILABLE:
-        action_res = dispatch_browser_action("check_visibility", selector="#btn")
-        assert action_res["isError"] is True
-        assert "Playwright uninstalled" in action_res["error"]
-
-    # 8. Singleton lifecycle
-    reset_visibility_checker()
-    default_checker = get_default_visibility_checker()
-    assert default_checker is not None
-    assert default_checker.default_timeout_ms == 5000.0
-    reset_visibility_checker()
-
-@check
-def keyboard_events_contracts():
-    from hydra_cli.browser import (
-        KeyboardController,
-        create_keyboard_controller,
-        get_default_keyboard_controller,
-        reset_keyboard_controller,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import KeyboardController as SandboxKeyboardController
-    from hydra_cli import KeyboardController as RootKeyboardController
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxKeyboardController is KeyboardController
-    assert RootKeyboardController is KeyboardController
-
-    reset_keyboard_controller()
-
-    # 2. Construction and default metrics
-    ctrl = create_keyboard_controller()
-    m0 = ctrl.get_metrics()
-    assert m0["total_presses"] == 0
-    assert m0["total_chords"] == 0
-    assert m0["characters_typed"] == 0
-    assert m0["sequences_dispatched"] == 0
-
-    # 3. Key combination normalization
-    assert ctrl.normalize_chord("ctrl+c") == "Control+C"
-    assert ctrl.normalize_chord("cmd+v") == "Meta+V"
-    assert ctrl.normalize_chord("command+shift+p") == "Meta+Shift+P"
-    assert ctrl.normalize_chord("alt+f4") == "Alt+F4"
-    assert ctrl.normalize_chord("arrowdown") == "ArrowDown"
-    assert ctrl.normalize_chord("enter") == "Enter"
-    assert ctrl.normalize_chord("escape") == "Escape"
-    assert ctrl.normalize_chord("") == ""
-
-    # 4. Mock Page and Keyboard event execution
-    class TestKeyboard:
-        """Structured keyboard representation for verification."""
-        def __init__(self):
-            self.pressed_keys = []
-            self.typed_texts = []
-
-        def press(self, key, delay=0):
-            self.pressed_keys.append(key)
-            return None
-
-        def type(self, text, delay=0):
-            self.typed_texts.append(text)
-            return None
-
-    class TestPage:
-        """Structured page representation for keyboard interactions."""
-        def __init__(self):
-            self.keyboard = TestKeyboard()
-
-    page = TestPage()
-
-    # Press single key
-    p_res = ctrl.press(page, "Enter")
-    assert p_res["success"] is True
-    assert p_res["is_chord"] is False
-    assert page.keyboard.pressed_keys == ["Enter"]
-
-    # Press chord shortcut
-    c_res = ctrl.press(page, "ctrl+shift+i")
-    assert c_res["success"] is True
-    assert c_res["is_chord"] is True
-    assert page.keyboard.pressed_keys[-1] == "Control+Shift+I"
-
-    # Type text string
-    t_res = ctrl.type_text(page, "Hydra Kaizen Test")
-    assert t_res["success"] is True
-    assert t_res["chars_count"] == 17
-    assert page.keyboard.typed_texts == ["Hydra Kaizen Test"]
-
-    # Send multi-step sequence
-    s_res = ctrl.send_sequence(page, ["Tab", "type:admin", "Enter"])
-    assert s_res["success"] is True
-    assert s_res["steps_count"] == 3
-    assert page.keyboard.pressed_keys[-1] == "Enter"
-    assert "admin" in page.keyboard.typed_texts
-
-    # 5. Missing and invalid inputs
-    fail_empty = ctrl.press(page, "")
-    assert fail_empty["success"] is False
-
-    fail_none = ctrl.press(None, "Tab")
-    assert fail_none["success"] is False
-
-    fail_type_none = ctrl.type_text(None, "sample")
-    assert fail_type_none["success"] is False
-
-    # 6. Telemetry metrics and history inspection
-    metrics = ctrl.get_metrics()
-    assert metrics["total_presses"] >= 4
-    assert metrics["total_chords"] >= 1
-    assert metrics["characters_typed"] >= 22
-    assert metrics["sequences_dispatched"] == 1
-
-    history = ctrl.get_history()
-    assert len(history) >= 4
-
-    ctrl.reset_metrics()
-    clean_metrics = ctrl.get_metrics()
-    assert clean_metrics["total_presses"] == 0
-    assert clean_metrics["total_chords"] == 0
-    assert clean_metrics["characters_typed"] == 0
-    assert len(ctrl.get_history()) == 0
-
-    # 7. Browser action dispatch
-    if not PLAYWRIGHT_AVAILABLE:
-        action_res = dispatch_browser_action("press_key", text="Enter")
-        assert action_res["isError"] is True
-        assert "Playwright uninstalled" in action_res["error"]
-
-    # 8. Singleton lifecycle
-    reset_keyboard_controller()
-    default_ctrl = get_default_keyboard_controller()
-    assert default_ctrl is not None
-    reset_keyboard_controller()
-
-@check
-def touch_gesture_contracts():
-    from hydra_cli.browser import (
-        TouchGestureController,
-        create_touch_gesture,
-        get_default_touch_gesture,
-        reset_touch_gesture,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import TouchGestureController as SandboxTouchGestureController
-    from hydra_cli import TouchGestureController as RootTouchGestureController
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxTouchGestureController is TouchGestureController
-    assert RootTouchGestureController is TouchGestureController
-
-    reset_touch_gesture()
-
-    # 2. Construction and default metrics
-    ctrl = create_touch_gesture()
-    m0 = ctrl.get_metrics()
-    assert m0["total_taps"] == 0
-    assert m0["total_swipes"] == 0
-    assert m0["gestures_dispatched"] == 0
-
-    # 3. Trajectory calculation
-    traj = ctrl.generate_trajectory((10.0, 20.0), (110.0, 220.0), steps=5)
-    assert len(traj) == 6
-    assert traj[0] == (10.0, 20.0)
-    assert traj[-1] == (110.0, 220.0)
-    assert traj[1] == (30.0, 60.0)
-
-    # 4. Touch tap simulation with Page
-    class TestTouchscreen:
-        """Structured touchscreen representation for verification."""
-        def __init__(self):
-            self.taps = []
-
-        def tap(self, x, y):
-            self.taps.append((x, y))
-            return None
-
-    class TestLocator:
-        """Structured locator representation with bounding box."""
-        def __init__(self, x=100.0, y=100.0, w=50.0, h=40.0):
-            self._box = {"x": x, "y": y, "width": w, "height": h}
-
-        @property
-        def first(self):
-            return self
-
-        def bounding_box(self):
-            return self._box
-
-    class TestMouse:
-        """Structured mouse representation for swipe trajectory tracking."""
-        def __init__(self):
-            self.moves = []
-            self.is_down = False
-
-        def move(self, x, y):
-            self.moves.append((x, y))
-            return None
-
-        def down(self):
-            self.is_down = True
-            return None
-
-        def up(self):
-            self.is_down = False
-            return None
-
-    class TestPage:
-        """Structured page representation for touch gestures."""
-        def __init__(self):
-            self.touchscreen = TestTouchscreen()
-            self.mouse = TestMouse()
-
-        def locator(self, selector):
-            return TestLocator(100.0, 200.0, 60.0, 40.0)
-
-    page = TestPage()
-
-    # Coordinate tap
-    r_tap_coord = ctrl.tap(page, x=45.0, y=85.0)
-    assert r_tap_coord["success"] is True
-    assert page.touchscreen.taps == [(45.0, 85.0)]
-
-    # Element selector tap
-    r_tap_elem = ctrl.tap(page, selector="#nav-menu")
-    assert r_tap_elem["success"] is True
-    # Center of 100+60/2=130, 200+40/2=220
-    assert (130.0, 220.0) in page.touchscreen.taps
-
-    # Swipe gesture
-    r_swipe = ctrl.swipe(page, start_pos=(50.0, 50.0), end_pos=(250.0, 50.0), steps=4)
-    assert r_swipe["success"] is True
-    assert r_swipe["trajectory_length"] == 5
-    assert len(page.mouse.moves) == 5
-    assert page.mouse.is_down is False
-
-    # 5. Invalid and null inputs
-    fail_tap = ctrl.tap(None, x=10.0, y=20.0)
-    assert fail_tap["success"] is False
-
-    fail_swipe = ctrl.swipe(None, start_pos=(0.0, 0.0), end_pos=(10.0, 10.0))
-    assert fail_swipe["success"] is False
-
-    # 6. Telemetry and history
-    metrics = ctrl.get_metrics()
-    assert metrics["total_taps"] >= 2
-    assert metrics["total_swipes"] >= 1
-    assert metrics["gestures_dispatched"] >= 3
-
-    hist = ctrl.get_history()
-    assert len(hist) >= 3
-
-    ctrl.reset_metrics()
-    clean_metrics = ctrl.get_metrics()
-    assert clean_metrics["total_taps"] == 0
-    assert clean_metrics["total_swipes"] == 0
-    assert clean_metrics["gestures_dispatched"] == 0
-    assert len(ctrl.get_history()) == 0
-
-    # 7. Browser action dispatch
-    if not PLAYWRIGHT_AVAILABLE:
-        action_res = dispatch_browser_action("tap_touch", x=20, y=30)
-        assert action_res["isError"] is True
-        assert "Playwright uninstalled" in action_res["error"]
-
-    # 8. Singleton lifecycle
-    reset_touch_gesture()
-    default_ctrl = get_default_touch_gesture()
-    assert default_ctrl is not None
-    reset_touch_gesture()
-
-@check
-def color_scheme_tester_contracts():
-    from hydra_cli.browser import (
-        ColorSchemeTester,
-        create_color_scheme_tester,
-        get_default_color_scheme_tester,
-        reset_color_scheme_tester,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import ColorSchemeTester as SandboxColorSchemeTester
-    from hydra_cli import ColorSchemeTester as RootColorSchemeTester
-
-    # 1. Re-export integrity across subsystems
-    assert SandboxColorSchemeTester is ColorSchemeTester
-    assert RootColorSchemeTester is ColorSchemeTester
-
-    reset_color_scheme_tester()
-
-    # 2. Construction and default metrics
-    tester = create_color_scheme_tester()
-    m0 = tester.get_metrics()
-    assert m0["total_emulations"] == 0
-    assert m0["dark_evaluations"] == 0
-    assert m0["contrast_checks"] == 0
-
-    # 3. Contrast ratio computation
-    assert tester.compute_contrast_ratio("#000000", "#ffffff") == 21.0
-    assert tester.compute_contrast_ratio("white", "white") == 1.0
-    assert tester.compute_contrast_ratio("black", "black") == 1.0
-    assert tester.compute_contrast_ratio("rgb(0, 0, 0)", "rgb(255, 255, 255)") == 21.0
-    assert tester.compute_contrast_ratio("invalid_color", "other") == 1.0
-
-    # 4. CSS and HTML dark mode inspection
-    css_media_sample = "body { background: #fff; } @media (prefers-color-scheme: dark) { body { background: #121212; } }"
-    r_media = tester.inspect_css(css_media_sample)
-    assert r_media["has_dark_mode"] is True
-    assert r_media["prefers_color_scheme_dark"] is True
-    assert r_media["dark_rules_count"] >= 1
-
-    html_theme_sample = "<html class=\"dark\"><body data-theme=\"dark\"><h1>Title</h1></body></html>"
-    r_theme = tester.inspect_css(html_theme_sample)
-    assert r_theme["has_dark_mode"] is True
-    assert r_theme["has_theme_class"] is True
-
-    r_empty = tester.inspect_css("")
-    assert r_empty["has_dark_mode"] is False
-
-    # 5. Media emulation with Page
-    class TestPage:
-        """Structured page representation for media emulation."""
-        def __init__(self):
-            self.emulated_scheme = None
-
-        def emulate_media(self, color_scheme):
-            self.emulated_scheme = color_scheme
-            return None
-
-    page = TestPage()
-    res_dark = tester.emulate(page, "dark")
-    assert res_dark["success"] is True
-    assert res_dark["scheme"] == "dark"
-    assert page.emulated_scheme == "dark"
-
-    res_light = tester.emulate(page, "light")
-    assert res_light["success"] is True
-    assert res_light["scheme"] == "light"
-    assert page.emulated_scheme == "light"
-
-    res_none = tester.emulate(None, "dark")
-    assert res_none["success"] is False
-
-    # 6. Telemetry metrics and reset
-    metrics = tester.get_metrics()
-    assert metrics["total_emulations"] >= 2
-    assert metrics["dark_evaluations"] >= 2
-    assert metrics["contrast_checks"] >= 4
-
-    tester.reset_metrics()
-    clean_metrics = tester.get_metrics()
-    assert clean_metrics["total_emulations"] == 0
-    assert clean_metrics["contrast_checks"] == 0
-
-    # 7. Browser action dispatch
-    if not PLAYWRIGHT_AVAILABLE:
-        action_res = dispatch_browser_action("emulate_color_scheme", text="dark")
-        assert action_res["isError"] is True
-        assert "Playwright uninstalled" in action_res["error"]
-
-    # 8. Singleton lifecycle
-    reset_color_scheme_tester()
-    default_tester = get_default_color_scheme_tester()
-    assert default_tester is not None
-    reset_color_scheme_tester()
-
-@check
-def status_assert_contracts():
-    from hydra_cli.browser import (
-        STATUS_TEXT_MAP,
-        ResponseStatusAssert,
-        create_status_assert,
-        get_default_status_assert,
-        reset_status_assert,
-        dispatch_browser_action,
-        PLAYWRIGHT_AVAILABLE,
-    )
-    from hydra_cli.sandbox import (
-        ResponseStatusAssert as SandboxStatusAssert,
-        create_status_assert as sandbox_create_status_assert,
-    )
-    from hydra_cli import (
-        ResponseStatusAssert as RootStatusAssert,
-        create_status_assert as root_create_status_assert,
-    )
-
-    # 1. Re-exports parity
-    assert SandboxStatusAssert is ResponseStatusAssert
-    assert RootStatusAssert is ResponseStatusAssert
-    assert sandbox_create_status_assert is create_status_assert
-    assert root_create_status_assert is create_status_assert
-
-    # 2. Status classification and predicates
-    asserter = create_status_assert()
-    assert asserter.classify_status(100) == "informational"
-    assert asserter.classify_status(200) == "successful"
-    assert asserter.classify_status(201) == "successful"
-    assert asserter.classify_status(301) == "redirection"
-    assert asserter.classify_status(302) == "redirection"
-    assert asserter.classify_status(400) == "client_error"
-    assert asserter.classify_status(404) == "client_error"
-    assert asserter.classify_status(500) == "server_error"
-    assert asserter.classify_status(503) == "server_error"
-    assert asserter.classify_status(999) == "unknown"
-
-    assert asserter.is_ok(200) is True
-    assert asserter.is_ok(204) is True
-    assert asserter.is_ok(404) is False
-
-    assert asserter.is_redirect(301) is True
-    assert asserter.is_redirect(308) is True
-    assert asserter.is_redirect(200) is False
-
-    assert asserter.is_client_error(400) is True
-    assert asserter.is_client_error(429) is True
-    assert asserter.is_client_error(500) is False
-
-    assert asserter.is_server_error(500) is True
-    assert asserter.is_server_error(504) is True
-    assert asserter.is_server_error(404) is False
-
-    assert asserter.is_error(404) is True
-    assert asserter.is_error(500) is True
-    assert asserter.is_error(200) is False
-
-    assert asserter.get_status_text(200) == "OK"
-    assert asserter.get_status_text(404) == "Not Found"
-    assert asserter.get_status_text(500) == "Internal Server Error"
-    assert asserter.get_status_text(999) == "Unknown Status"
-
-    # 3. Status assertions by exact code, set, and category
-    res_exact = asserter.assert_status(200, expected=200)
-    assert res_exact["valid"] is True
-    assert res_exact["status"] == 200
-    assert res_exact["status_text"] == "OK"
-    assert res_exact["category"] == "successful"
-    assert len(res_exact["errors"]) == 0
-
-    res_fail = asserter.assert_status(404, expected=200)
-    assert res_fail["valid"] is False
-    assert len(res_fail["errors"]) == 1
-
-    res_set = asserter.assert_status(204, expected=[200, 201, 204])
-    assert res_set["valid"] is True
-
-    res_set_fail = asserter.assert_status(500, expected=[200, 201, 204])
-    assert res_set_fail["valid"] is False
-
-    res_cat_ok = asserter.assert_status(200, expected="ok")
-    assert res_cat_ok["valid"] is True
-
-    res_cat_redirect = asserter.assert_status(302, expected="redirect")
-    assert res_cat_redirect["valid"] is True
-
-    res_cat_client = asserter.assert_status(403, expected="client_error")
-    assert res_cat_client["valid"] is True
-
-    res_cat_server = asserter.assert_status(502, expected="server_error")
-    assert res_cat_server["valid"] is True
-
-    res_cat_err = asserter.assert_status(404, expected="error")
-    assert res_cat_err["valid"] is True
-
-    # 4. Header validation
-    headers_sample = {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": "no-cache, no-store",
-        "x-request-id": "req-12345",
-    }
-    res_hdr_ok = asserter.assert_status(
-        200,
-        expected=200,
-        headers=headers_sample,
-        required_headers={"content-type": "application/json", "x-request-id": "req-12345"},
-    )
-    assert res_hdr_ok["valid"] is True
-
-    res_hdr_missing = asserter.assert_status(
-        200,
-        expected=200,
-        headers=headers_sample,
-        required_headers={"authorization": "Bearer token"},
-    )
-    assert res_hdr_missing["valid"] is False
-    assert any("Missing required header" in e for e in res_hdr_missing["errors"])
-
-    # 5. Response object assertions
-    class MockResponse:
-        """Mock response structure for status assertion verification."""
-        def __init__(self, status_val, headers_val):
-            self._status = status_val
-            self._headers = headers_val
-
-        def status(self):
-            return self._status
-
-        def headers(self):
-            return self._headers
-
-    mock_resp = MockResponse(201, {"content-type": "application/json"})
-    res_resp = asserter.assert_response(mock_resp, expected=201)
-    assert res_resp["valid"] is True
-    assert res_resp["status"] == 201
-
-    res_none = asserter.assert_response(None, expected=200)
-    assert res_none["valid"] is False
-    assert "compliance : not possible" in res_none["errors"][0]
-
-    # 6. Metrics telemetry and reset
-    metrics = asserter.get_metrics()
-    assert metrics["total_assertions"] >= 10
-    assert metrics["passed_assertions"] >= 5
-    assert metrics["failed_assertions"] >= 3
-
-    asserter.reset_metrics()
-    clean_metrics = asserter.get_metrics()
-    assert clean_metrics["total_assertions"] == 0
-    assert clean_metrics["passed_assertions"] == 0
-    assert clean_metrics["failed_assertions"] == 0
-
-    # 7. Browser action dispatch
-    if not PLAYWRIGHT_AVAILABLE:
-        action_res = dispatch_browser_action("assert_status", expected=200)
-        assert action_res["isError"] is True
-        assert "Playwright uninstalled" in action_res["error"]
-
-    action_cat = dispatch_browser_action("classify_status", text="404")
-    if PLAYWRIGHT_AVAILABLE:
-        assert action_cat["isError"] is False
-        assert action_cat["category"] == "client_error"
-        assert action_cat["status"] == 404
-    else:
-        assert action_cat["isError"] is True and "Playwright uninstalled" in action_cat["error"]
-
-    # 8. Singleton lifecycle
-    reset_status_assert()
-    default_assert = get_default_status_assert()
-    assert default_assert is not None
-    reset_status_assert()
 
 
 @check
@@ -9847,35 +7836,6 @@ def computer_use_os_controller_and_screen_capture():
 
 
 @check
-def computer_use_playwright_and_network():
-    from hydra_cli.computer_use import PlaywrightAutomationBridge
-    bridge = PlaywrightAutomationBridge(headless=True)
-    try:
-        html_page = 'data:text/html,<html><body><h1>Hydra Automation</h1><input id="inp" type="text"/><button id="btn">Action</button></body></html>'
-        nav = bridge.navigate(html_page)
-        assert nav["isError"] is False
-
-        dom = bridge.inspect_dom()
-        assert dom["isError"] is False
-        assert dom["count"] >= 2
-
-        typ = bridge.type_element("#inp", "automated text")
-        assert typ["isError"] is False
-
-        clk = bridge.click_element("#btn")
-        assert clk["isError"] is False
-
-        pdf_res = bridge.print_pdf()
-        assert pdf_res["isError"] is False
-        assert pdf_res["size_bytes"] > 0
-
-        logs = bridge.get_network_logs()
-        assert logs["isError"] is False
-    finally:
-        bridge.close()
-
-
-@check
 def computer_use_native_tool_registry():
     from hydra_cli.native_tools import NativeToolRegistry
     reg = NativeToolRegistry()
@@ -9884,13 +7844,11 @@ def computer_use_native_tool_registry():
     assert reg.has_tool("computer_mouse_move")
     assert reg.has_tool("computer_type_text")
     assert reg.has_tool("computer_window_action")
-    assert reg.has_tool("browser_pdf_print")
 
     tools = reg.get_openai_tools()
     names = {t["function"]["name"] for t in tools}
     assert "computer_screen_capture" in names
     assert "computer_mouse_click" in names
-    assert "browser_pdf_print" in names
 
     res = reg.dispatch("computer_mouse_move", {"x": 250, "y": 250, "smooth": False})
     assert res["isError"] is False
@@ -9913,9 +7871,9 @@ def agent_runner_safety_and_abort_contracts():
 
     # Verify strict step limit enforcement
     dummy_plan = [
-        {"action": "browser_inspect", "selector": "body"},
-        {"action": "browser_inspect", "selector": "body"},
-        {"action": "browser_inspect", "selector": "body"},
+        {"action": "window_action", "sub_action": "active"},
+        {"action": "window_action", "sub_action": "active"},
+        {"action": "window_action", "sub_action": "active"},
     ]
     res_limit = runner.run_task("verify step limit", steps=dummy_plan, max_steps=2)
     assert res_limit["status"] == AgentState.STEP_LIMIT_EXCEEDED
@@ -9924,8 +7882,8 @@ def agent_runner_safety_and_abort_contracts():
 
     # Verify sub-100ms emergency abort
     delayed_plan = [
-        {"action": "browser_inspect", "selector": "body", "delay_sec": 2.0},
-        {"action": "browser_inspect", "selector": "body", "delay_sec": 2.0},
+        {"action": "window_action", "sub_action": "active", "delay_sec": 2.0},
+        {"action": "window_action", "sub_action": "active", "delay_sec": 2.0},
     ]
     th = runner.run_task_async("verify abort", steps=delayed_plan)
     time.sleep(0.02)
@@ -9951,8 +7909,8 @@ def agent_runner_safety_and_abort_contracts():
     # Verify pause and resume controls
     runner_ctrl = AutonomousAgentRunner(max_steps=5)
     th2 = runner_ctrl.run_task_async("verify pause", steps=[
-        {"action": "browser_inspect", "selector": "body", "delay_sec": 1.0},
-        {"action": "browser_inspect", "selector": "body", "delay_sec": 1.0},
+        {"action": "window_action", "sub_action": "active", "delay_sec": 1.0},
+        {"action": "window_action", "sub_action": "active", "delay_sec": 1.0},
     ])
     time.sleep(0.02)
     pause_res = runner_ctrl.pause()
@@ -10039,8 +7997,8 @@ def workspace_context_and_session_export_contracts():
     # 3. Session trace export and faithful reconstruction contracts
     runner_trace = AutonomousAgentRunner(max_steps=3)
     dummy_steps = [
-        {"action": "browser_inspect", "selector": "body"},
-        {"action": "browser_inspect", "selector": "body"},
+        {"action": "window_action", "sub_action": "active"},
+        {"action": "window_action", "sub_action": "active"},
     ]
     runner_trace.run_task("verify session trace export", steps=dummy_steps)
     trace = runner_trace.export_session_trace()
@@ -10188,26 +8146,26 @@ def desktop_tool_presets_and_markdown_report_contracts():
     )
 
     # 1. Preset tool profile filtering
-    runner = AutonomousAgentRunner(tool_profile="browser_only")
-    assert runner.tool_profile == "browser_only"
+    runner = AutonomousAgentRunner(tool_profile="readonly")
+    assert runner.tool_profile == "readonly"
 
-    # Browser allowed
-    res_b = runner.execute_step("browser_inspect", selector="body")
+    # Readonly inspection allowed
+    res_b = runner.execute_step("window_action", sub_action="active")
     assert not res_b.get("profile_violation")
 
-    # OS blocked
+    # OS mutation blocked
     res_os = runner.execute_step("mouse_click", x=10, y=10)
     assert res_os.get("profile_violation") is True
 
-    # Workspace blocked under browser_only
-    res_ws = runner.execute_step("read_file", path="README.md")
+    # Workspace mutation blocked under readonly
+    res_ws = runner.execute_step("write_file", path="out.txt", content="payload")
     assert res_ws.get("profile_violation") is True
 
-    # Workspace-only allows workspace and blocks browser/OS
+    # Workspace-only allows workspace and blocks OS
     runner.set_tool_profile("workspace_only")
     res_ws_ok = runner.execute_step("read_file", path="README.md")
     assert not res_ws_ok.get("profile_violation")
-    assert runner.execute_step("browser_click", selector="btn").get("profile_violation") is True
+    assert runner.execute_step("mouse_click", x=10, y=10).get("profile_violation") is True
 
     # Readonly blocks mutations
     runner.set_tool_profile("readonly")
@@ -10221,11 +8179,11 @@ def desktop_tool_presets_and_markdown_report_contracts():
         "timestamp": "2026-10-10T18:00:00Z",
         "task": "Verification of markdown report",
         "state": "completed",
-        "tool_profile": "browser_only",
+        "tool_profile": "readonly",
         "step_count": 2,
         "duration_ms": 125.0,
         "history": [
-            {"step": 1, "action": "browser_inspect", "parameters": {"selector": "body"}, "status": "success", "duration_sec": 0.05, "thought": "Check DOM"},
+            {"step": 1, "action": "window_action", "parameters": {"sub_action": "active"}, "status": "success", "duration_sec": 0.05, "thought": "Check window"},
             {"step": 2, "action": "mouse_click", "parameters": {"x": 10, "y": 10}, "status": "error", "error": "Profile violation", "profile_violation": True, "duration_sec": 0.01},
         ],
     }
@@ -10236,7 +8194,7 @@ def desktop_tool_presets_and_markdown_report_contracts():
     assert "## Step Details" in report
     assert "trace-verify-001" in report
     assert "Verification of markdown report" in report
-    assert "browser_only" in report
+    assert "readonly" in report
     assert "**Total Actions Executed**: 2" in report
 
     # 3. Command palette dispatch catalog
@@ -10270,18 +8228,18 @@ def desktop_scheduled_jobs_and_workflow_templates_contracts():
     try:
         # 1. Template catalog and parameter sanitization
         templates = list_workflow_templates()
-        assert len(templates) >= 5
-        t_web = get_workflow_template("web_extract")
+        assert len(templates) >= 3
+        t_web = get_workflow_template("file_audit")
         assert t_web is not None
-        assert t_web.tool_profile == "browser_only"
+        assert t_web.tool_profile == "workspace_only"
 
         # Interpolation with default parameter
-        res_ok = interpolate_workflow_template("web_extract", {"url": "https://example.com"})
+        res_ok = interpolate_workflow_template("file_audit", {"path": "README.md"})
         assert not res_ok.get("isError")
-        assert "https://example.com" in res_ok["rendered_prompt"]
+        assert "README.md" in res_ok["rendered_prompt"]
 
         # Missing required parameter fails
-        res_miss = interpolate_workflow_template("web_extract", {})
+        res_miss = interpolate_workflow_template("file_audit", {})
         assert res_miss.get("isError") is True
 
         # Path traversal attack defense
@@ -10294,7 +8252,7 @@ def desktop_scheduled_jobs_and_workflow_templates_contracts():
         job = scheduler.schedule_job(
             name="Verify Probe Job",
             task="Verify step",
-            steps=[{"action": "browser_inspect", "selector": "body"}],
+            steps=[{"action": "window_action", "sub_action": "active"}],
             auto_arm=False,
         )
         assert job.status == JobStatus.SCHEDULED
@@ -10310,7 +8268,7 @@ def desktop_scheduled_jobs_and_workflow_templates_contracts():
         rec_job = scheduler.schedule_job(
             name="Recurring Lock Test",
             task="Poll",
-            steps=[{"action": "browser_inspect", "selector": "body"}],
+            steps=[{"action": "window_action", "sub_action": "active"}],
             auto_arm=False,
             recurring=True,
             interval_sec=0.1,
@@ -10325,7 +8283,7 @@ def desktop_scheduled_jobs_and_workflow_templates_contracts():
         delay_job = scheduler.schedule_job(
             name="Delayed Cancel Test",
             task="Wait",
-            steps=[{"action": "browser_inspect", "selector": "body"}],
+            steps=[{"action": "window_action", "sub_action": "active"}],
             delay_sec=30.0,
             auto_arm=True,
         )
@@ -10340,7 +8298,7 @@ def desktop_scheduled_jobs_and_workflow_templates_contracts():
         assert "jobs:clear" in COMMAND_PALETTE_ACTIONS
 
         disp_tpl = dispatch_command_palette_action("templates:list")
-        assert len(disp_tpl.get("templates", [])) >= 5
+        assert len(disp_tpl.get("templates", [])) >= 3
 
         disp_clear = dispatch_command_palette_action("jobs:clear")
         assert disp_clear.get("cleared") is True
@@ -10600,26 +8558,13 @@ def desktop_model_fallback_mesh_and_state_snapshotter_contracts():
 
 
 @check
-def desktop_playwright_codegen_and_secret_vault_contracts():
-    from desktop.playwright_codegen import (
-        PlaywrightActionRecorder,
-        ActionType,
-    )
+def desktop_secret_vault_contracts():
     from desktop.secret_vault import (
         SecretVault,
         derive_vault_key,
         encrypt_payload,
         decrypt_payload,
     )
-
-    # Playwright codegen contracts
-    recorder = PlaywrightActionRecorder()
-    recorder.record_goto("https://hydra.local")
-    recorder.record_click("button#login")
-    assert recorder.total_actions == 2
-    py_code = recorder.export_to_python(is_async=False)
-    assert 'page.goto("https://hydra.local"' in py_code
-    assert 'page.locator("button#login").click()' in py_code
 
     # Secret vault contracts
     vault = SecretVault(master_passphrase="gate_check_passphrase")
@@ -11204,7 +9149,7 @@ def gui_no_browser_app_remains():
                     continue
                 with open(full, "r", encoding="utf-8", errors="replace") as fh:
                     text = fh.read()
-                if pattern.search(text) and not full.endswith(("computer_use.py", "browser.py", "mcp.py", "native_tools.py")):
+                if pattern.search(text) and not full.endswith(("computer_use.py", "mcp.py", "native_tools.py")):
                     hits.append(os.path.relpath(full, REPO))
     assert not hits, "browser-app references remain: " + ", ".join(hits)
     for rel in ("install.ps1", "install.sh"):
@@ -11869,7 +9814,7 @@ def no_pytest_tree():
     root = os.path.join(REPO, "tests")
     if not os.path.isdir(root):
         return
-    allowed = {"test_computer_use.py", "test_session_player.py", "test_multi_workspace.py", "test_browser_storage.py", "test_model_evaluator.py", "test_command_registry.py", "test_audio_transcriber.py", "test_notification_hub.py", "test_extension_system.py", "test_theme_manager.py", "test_clipboard_manager.py", "test_telemetry_gate.py", "test_model_fallback_mesh.py", "test_state_snapshotter.py", "test_playwright_codegen.py", "test_secret_vault.py", "test_system_metrics_collector.py", "test_model_quantizer_bridge.py", "test_model_context_compressor.py", "test_local_vector_indexer.py", "test_model_router_balancer.py", "test_audit_ledger_exporter.py", "test_model_speculative_decoder.py", "test_session_checkpoint_manager.py", "test_model_ensemble_voter.py", "test_secure_token_rotator.py", "test_model_distillation_pipeline.py", "test_sandbox_jail_enforcer.py", "test_model_lora_adapter_hotloader.py", "test_concurrency_throttle_queue.py", "test_model_rag_reranker.py", "test_session_replay_debugger.py", "test_swarm_session_logger.py", "test_alice_gcloud.py"}
+    allowed = {"test_computer_use.py", "test_session_player.py", "test_multi_workspace.py", "test_browser_storage.py", "test_model_evaluator.py", "test_command_registry.py", "test_audio_transcriber.py", "test_notification_hub.py", "test_extension_system.py", "test_theme_manager.py", "test_clipboard_manager.py", "test_telemetry_gate.py", "test_model_fallback_mesh.py", "test_state_snapshotter.py", "test_secret_vault.py", "test_system_metrics_collector.py", "test_model_quantizer_bridge.py", "test_model_context_compressor.py", "test_local_vector_indexer.py", "test_model_router_balancer.py", "test_audit_ledger_exporter.py", "test_model_speculative_decoder.py", "test_session_checkpoint_manager.py", "test_model_ensemble_voter.py", "test_secure_token_rotator.py", "test_model_distillation_pipeline.py", "test_sandbox_jail_enforcer.py", "test_model_lora_adapter_hotloader.py", "test_concurrency_throttle_queue.py", "test_model_rag_reranker.py", "test_session_replay_debugger.py", "test_swarm_session_logger.py", "test_alice_gcloud.py"}
     names = [
         name for name in os.listdir(root)
         if (name.startswith("test_") or name.endswith(".js")) and name not in allowed

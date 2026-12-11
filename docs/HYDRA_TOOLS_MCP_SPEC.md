@@ -3,20 +3,20 @@
 **Status**: Canon Specification  
 **Version**: 2.0.0-draft  
 **Target Systems**: Hydra CLI (`hydra-ai-cli` / `hydra-agent-cli`), Hermes Agent, Pi Coding Agent, Public MCP Servers  
-**Runtime Invariant**: Zero third-party package dependencies (Standard library only: Python `urllib`, `subprocess`, `threading`, `json` / Node `http`, `child_process`, `fs`)  
+**Runtime Invariant**: Zero third-party package dependencies, Standard library only: Python `urllib`, `subprocess`, `threading`, `json` / Node `http`, `child_process`, `fs`  
 
 ---
 
 ## 1. Executive Summary & Problem Formulation
 
-Hydra 1.1.0 is a sovereign multi-headed AI shell utility engineered around a **zero-dependency prompt-and-pipe model**. It provides instantaneous, unified routing to frontier cloud models (OpenRouter, Vercel AI Gateway), free-tier models (Cloudflare Workers AI, OpenRouter free models), local inference engines (Ollama, llama.cpp, EasyLM), and multi-agent textual swarms (`architect`, `coder`, `auditor` -> `synthesizer`).
+Hydra 1.1.0 is a sovereign multi-headed AI shell utility engineered around a **zero-dependency prompt-and-pipe model**. It provides instantaneous, unified routing to frontier cloud models, OpenRouter, Vercel AI Gateway, free-tier models, Cloudflare Workers AI, OpenRouter free models, local inference engines, Ollama, llama.cpp, EasyLM, and multi-agent textual swarms, `architect`, `coder`, `auditor` -> `synthesizer`.
 
 However, as autonomous workflows evolve across the sovereign documents workspace:
-1. **Raw Completion vs. Action Loops**: Hydra currently operates purely as a completion pipe (one prompt in -> one response out). It has no internal mechanism to execute tools, manage multi-turn tool-call conversations, or ground responses in external environments.
-2. **Subordinate / Peer Agents (Hermes & Pi)**: In `AGENTS.md`, `role pi` is designated as the default terminal coding agent (Qwen 3.8 / Qwen3 Coder with tool use and bash execution), and `role hermes` is designated as the frontier loop for Opus 5.5 and GPT-6.1 Sol. There is currently no formal bridge connecting Hydra's sovereign routing layer with Hermes or Pi.
-3. **Public MCP Integration**: The Model Context Protocol (MCP) has emerged as the universal standard for tool exposure (SQLite, Filesystem, GitHub, Brave Search, Fetch, Git). Hydra currently possesses no MCP client transport, tool schema converter, or tool execution dispatch loop.
+1. **Raw Completion vs. Action Loops**: Hydra currently operates purely as a completion pipe, one prompt in -> one response out. It has no internal mechanism to execute tools, manage multi-turn tool-call conversations, or ground responses in external environments.
+2. **Subordinate / Peer Agents, Hermes & Pi**: In `AGENTS.md`, `role pi` is designated as the default terminal coding agent, Qwen 3.8 / Qwen3 Coder with tool use and bash execution, and `role hermes` is designated as the frontier loop for Opus 5.5 and GPT-6.1 Sol. There is currently no formal bridge connecting Hydra's sovereign routing layer with Hermes or Pi.
+3. **Public MCP Integration**: The Model Context Protocol, MCP has emerged as the universal standard for tool exposure, SQLite, Filesystem, GitHub, Brave Search, Fetch, Git. Hydra currently possesses no MCP client transport, tool schema converter, or tool execution dispatch loop.
 
-This specification provides the production-grade architectural blueprint to resolve all three challenges while strictly preserving Hydra's core invariants: **zero external dependencies**, **dual-runtime parity** (Python 3.8+ and Node 18+), **posix/windows compatibility**, and **sovereign execution**.
+This specification provides the production-grade architectural blueprint to resolve all three challenges while strictly preserving Hydra's core invariants: **zero external dependencies**, **dual-runtime parity**, Python 3.8+ and Node 18+, **posix/windows compatibility**, and **sovereign execution**.
 
 ---
 
@@ -57,8 +57,8 @@ Hydra 1.1.0's request flow is strictly unidirectional and stateless:
 - **Within Hydra**: **Zero tool execution capabilities exist.**
   - `_build_payload()` in `hydra_cli/providers.py` only accepts `model`, `messages`, `stream`, `temperature`, `max_tokens`, and `reasoning`. It has no `tools` or `tool_choice` parameter.
   - `stream_chat_completion()` and `fetch_chat_completion()` only extract `delta.content` or `message.content`. If an upstream model returns `tool_calls`, Hydra either ignores the chunk or raises an error on empty completion.
-- **Outside Hydra (Hydra as a Tool)**:
-  - Hydra is currently architected to be called *by* other agent loops (LangChain, AutoGen, CrewAI, Antigravity, shell scripts) as an atomic command-line tool via `hydra <alias> "<prompt>" --no-stream` or `complete(alias, prompt)`.
+- **Outside Hydra, Hydra as a Tool**:
+  - Hydra is currently architected to be called *by* other agent loops, LangChain, AutoGen, CrewAI, Antigravity, shell scripts as an atomic command-line tool via `hydra <alias> "<prompt>" --no-stream` or `completealias, prompt`.
 
 ### 2.3 Structural Contrast: Raw Completion vs. Tool-Augmented Agent Loops
 
@@ -155,22 +155,22 @@ flowchart TD
 ```
 
 #### Head Specialization:
-- **`architect` (Hermes)**: Runs `hermes --oneshot "<task>"` with file inspection tools enabled. It can read actual repository files and verify system invariants before outputting architectural specs.
+- **`architect`, Hermes**: Runs `hermes --oneshot "<task>"` with file inspection tools enabled. It can read actual repository files and verify system invariants before outputting architectural specs.
 - **`coder` (Pi)**: Runs `pi --oneshot "<task>"` with bash tool enabled. It applies changes, runs `pytest` or `cargo test`, and guarantees exit code zero.
-- **`auditor` (Native Hydra)**: High-reasoning zero-side-effect static code auditor (GPT-6.1 Sol Pro).
-- **`synthesizer` (Gemini 3.8 Flash)**: Consolidates execution traces, test proofs, and audit critiques into the final roadmap.
+- **`auditor`, Native Hydra**: High-reasoning zero-side-effect static code auditor, GPT-6.1 Sol Pro.
+- **`synthesizer`, Gemini 3.8 Flash**: Consolidates execution traces, test proofs, and audit critiques into the final roadmap.
 
 ---
 
 ## 4. Public MCP Server Integration Blueprint
 
-The **Model Context Protocol (MCP)** standardizes how language models connect to external tools (SQLite, GitHub, Filesystem, Brave Search, Fetch, PostgreSQL). To integrate MCP into Hydra without violating the **zero external dependency** constraint, Hydra must implement a native JSON-RPC 2.0 transport client using standard libraries.
+The **Model Context Protocol, MCP** standardizes how language models connect to external tools, SQLite, GitHub, Filesystem, Brave Search, Fetch, PostgreSQL. To integrate MCP into Hydra without violating the **zero external dependency** constraint, Hydra must implement a native JSON-RPC 2.0 transport client using standard libraries.
 
 ### 4.1 MCP Transport Layer (Stdlib-Powered)
 
 MCP operates over two primary transport protocols:
 1. **Stdio Subprocess Transport**:
-   - Launches a local server via child process (e.g. `npx -y @modelcontextprotocol/server-filesystem <dir>` or `uvx mcp-server-sqlite --db-path <db>`).
+   - Launches a local server via child process, e.g. `npx -y @modelcontextprotocol/server-filesystem <dir>` or `uvx mcp-server-sqlite --db-path <db>`.
    - Communication: Newline-delimited JSON-RPC 2.0 messages over standard `stdin` and `stdout`.
    - Windows compatibility: Command normalization (`cmd.exe /c` wrapper for `npx`/`uvx` if needed), `stdin.flush()`, non-blocking reader thread for `stderr` to prevent buffer deadlocks.
 2. **SSE / Streamable HTTP Transport**:
@@ -227,7 +227,7 @@ Hydra reads MCP configurations with standard precedence:
 When Hydra launches with MCP enabled:
 1. **Initialize Phase**: Sends `initialize` JSON-RPC handshake, receives server info and capabilities, emits `notifications/initialized`.
 2. **List Phase**: Sends `tools/list`, receives array of tool definitions.
-3. **Namespacing**: To prevent collisions between multiple servers providing tools with identical names (e.g. `read_file`), tools are namespaced:
+3. **Namespacing**: To prevent collisions between multiple servers providing tools with identical names, e.g. `read_file`, tools are namespaced:
    $$\text{qualified\_name} = \langle\text{server\_name}\rangle\text{\_\_}\langle\text{tool\_name}\rangle$$
    *Example*: `filesystem__read_file`, `github__create_pull_request`.
 4. **OpenAI Schema Translation**:
@@ -790,7 +790,7 @@ In accordance with `AGENTS.md` and sovereign documents invariants:
 2. **Fence Boundaries**:
    - `fence human only`: The filesystem MCP server configuration must reject paths touching `human only/`.
    - `fence frozen`: Unmodified unless explicitly targeted.
-   - `fence edge`: Web browsing MCP tools must route to Brave or headless fetch, never `msedge.exe`.
+   - `fence browser`: Web browsing MCP tools route to Brave or headless fetch.
    - `fence credentials`: Stored strictly in `~/.hydra/.env` and `~/.hydra/mcp_servers.json`, never checked into git.
 3. **Execution Safety Gates**:
    - **Bounded ReAct WIP**: Hard limit of 15 turns on any tool loop before forced termination.

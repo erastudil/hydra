@@ -32,7 +32,7 @@ tui features : slash completion on Tab, steer injection, glowing prompt bar, Hyd
 
 ## desktop surface
 
-modules : 34 Python modules including secret_vault, playwright_codegen, browser_storage, session replay and checkpointing, swarm session logger, system metrics, notification hub, theme manager, multi-workspace, model router balancer, fallback mesh, speculative decoder, ensemble voter, evaluator, context compressor, local vector indexer, clipboard, audio transcriber.
+modules : 33 Python modules including secret_vault, browser_storage, session replay and checkpointing, swarm session logger, system metrics, notification hub, theme manager, multi-workspace, model router balancer, fallback mesh, speculative decoder, ensemble voter, evaluator, context compressor, local vector indexer, clipboard, audio transcriber.
 
 state : `~/.hydra/desktop/state.json` keys sessions, active, counter, nav, model, tokens, cost; per-session ledger.db plus checkpoints under `~/.hydra/sessions/`.
 

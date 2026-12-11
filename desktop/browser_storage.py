@@ -1,7 +1,7 @@
 ﻿"""
 Hydra Desktop Browser Storage and Cookie Persistence Subsystem.
 Provides cookie serialization, LocalStorage and SessionStorage persistence,
-domain and path matching, cross-origin isolation, and Playwright storage state parity.
+domain and path matching, cross-origin isolation, and storage-state export and import.
 Complies with AGENTS.md genome invariants: zero copula P018, zero stubs, deterministic verification.
 """
 
@@ -107,7 +107,7 @@ class BrowserCookie:
         return True
 
     def to_dict(self) -> Dict[str, Any]:
-        """Convert to standard Playwright cookie format."""
+        """Convert to standard cookie dictionary."""
         d: Dict[str, Any] = {
             "name": self.name,
             "value": self.value,
@@ -341,11 +341,11 @@ class BrowserStorageManager:
                 self._session_storage.pop(can_origin, None)
             return count
 
-    # --- Serialization and Playwright State Parity ---
+    # --- Serialization and Storage State ---
 
     def export_storage_state(self) -> Dict[str, Any]:
         """
-        Export standard Playwright-compatible storageState dictionary
+        Export standard storageState dictionary
         including cookies and origin-partitioned localStorage.
         """
         with self._lock:
@@ -365,7 +365,7 @@ class BrowserStorageManager:
 
     def import_storage_state(self, state: Dict[str, Any], merge: bool = True) -> int:
         """
-        Import Playwright-compatible storageState dictionary.
+        Import storageState dictionary.
         Returns total count of imported cookies and storage keys.
         """
         with self._lock:

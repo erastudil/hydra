@@ -1,7 +1,7 @@
 ﻿"""
 Sovereign Computer Use and Desktop Automation Engine for Hydra CLI.
 Provides OS-level automation, coordinate boundary guards, screen capture,
-and Playwright browser integration for autonomous agent loops.
+for autonomous agent loops. Browser computer use is native Rust in Alfred alfred-cu.
 """
 
 from __future__ import annotations
@@ -30,12 +30,6 @@ try:
 except ImportError:
     PIL_AVAILABLE = False
 
-try:
-    from playwright.sync_api import sync_playwright, Playwright, Browser, BrowserContext, Page, Error as PlaywrightError
-    PLAYWRIGHT_AVAILABLE = True
-except ImportError:
-    PLAYWRIGHT_AVAILABLE = False
-    PlaywrightError = Exception
 
 # Windows Virtual Key Codes
 VK_MAP: Dict[str, int] = {
@@ -99,46 +93,6 @@ def _sanitize_coord(val: Any, default: float = 0.0) -> float:
     except (TypeError, ValueError):
         return default
 
-
-def _is_restricted_url(url: str) -> Tuple[bool, Optional[str]]:
-    """Verify target URL against cloud metadata, link-local, and obscured SSRF patterns."""
-    raw_url = urllib.parse.unquote(url or "").strip()
-    try:
-        parsed = urllib.parse.urlsplit(raw_url)
-        host = (parsed.hostname or "").strip("[]").strip()
-    except Exception:
-        host = raw_url
-
-    if not host:
-        return False, None
-
-    BLOCKED_DOMAINS = ("metadata.google.internal", "instance-data", "wpad")
-    host_lower = host.lower()
-    if any(d in host_lower for d in BLOCKED_DOMAINS):
-        return True, f"Security violation: access to metadata target '{host}' blocked"
-
-    if host_lower.startswith("169.254."):
-        return True, f"Security violation: access to link-local IP '{host}' blocked"
-
-    # Standard IP check
-    try:
-        ip = ipaddress.ip_address(host)
-        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-            ip = ip.ipv4_mapped
-        if ip.is_link_local or str(ip).startswith("169.254."):
-            return True, f"Security violation: access to link-local IP '{ip}' blocked"
-    except ValueError:
-        # Check integer decimal / hex / octal IP representation
-        try:
-            int_val = int(host, 0)
-            if 0 <= int_val <= 0xFFFFFFFF:
-                ip = ipaddress.IPv4Address(int_val)
-                if ip.is_link_local or str(ip).startswith("169.254."):
-                    return True, f"Security violation: access to obscured IP '{ip}' blocked"
-        except Exception:
-            pass
-
-    return False, None
 
 class CoordinateBounds:
     """
@@ -250,31 +204,6 @@ class CoordinateBounds:
 
 
 
-
-    def fill_form(
-        self,
-        fields: Dict[str, str],
-        form_selector: Optional[str] = None,
-        submit: bool = False,
-    ) -> Dict[str, Any]:
-        """Composite action: auto-fill web form fields."""
-        return self.browser.fill_form(fields=fields, form_selector=form_selector, submit=submit)
-
-    def scroll_until_visible(
-        self,
-        selector: str,
-        max_scrolls: int = 10,
-        scroll_step: int = 400,
-        timeout_ms: int = 5000,
-    ) -> Dict[str, Any]:
-        """Composite action: scroll page until target element visible."""
-        return self.browser.scroll_until_visible(
-            selector=selector, max_scrolls=max_scrolls, scroll_step=scroll_step, timeout_ms=timeout_ms
-        )
-
-    def extract_table_data(self, selector: str = "table") -> Dict[str, Any]:
-        """Composite action: extract structured table dataset."""
-        return self.browser.extract_table_data(selector=selector)
 
     def find_window_by_title_pattern(
         self, pattern: str, visible_only: bool = True
@@ -818,352 +747,16 @@ class ScreenCaptureEngine:
         }
 
 
-class PlaywrightAutomationBridge:
-    """
-    Playwright browser automation bridge for computer use agents.
-    Supports navigation, DOM inspection, element interactions, PDF printing, and network interception.
-    Executes all Playwright calls on a dedicated single-threaded executor to preserve greenlet thread affinity.
-    """
-
-    def __init__(self, headless: bool = True) -> None:
-        self.headless = headless
-        self._lock = threading.RLock()
-        self._executor = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="hydra-playwright")
-        self._playwright: Optional[Any] = None
-        self._browser: Optional[Any] = None
-        self._context: Optional[Any] = None
-        self._page: Optional[Any] = None
-        self._network_logs: List[Dict[str, Any]] = []
-
-    def _run(self, fn: Callable[..., Any], *args: Any, timeout: float = 30.0, **kwargs: Any) -> Any:
-        """Dispatch Playwright operation onto dedicated worker thread."""
-        fut = self._executor.submit(fn, *args, **kwargs)
-        return fut.result(timeout=timeout)
-
-    def _ensure_browser(self) -> Any:
-        """Launch browser instance on demand."""
-        if not PLAYWRIGHT_AVAILABLE:
-            raise RuntimeError("Playwright uninstalled; run pip install playwright && playwright install.")
-        with self._lock:
-            if self._page is None:
-                self._playwright = sync_playwright().start()
-                self._browser = self._playwright.chromium.launch(headless=self.headless)
-                self._context = self._browser.new_context()
-                self._page = self._context.new_page()
-
-                def _on_request(req):
-                    self._network_logs.append({
-                        "type": "request",
-                        "url": req.url,
-                        "method": req.method,
-                        "resource_type": req.resource_type,
-                        "timestamp": time.time(),
-                    })
-                    if len(self._network_logs) > 500:
-                        self._network_logs.pop(0)
-
-                def _on_response(res):
-                    self._network_logs.append({
-                        "type": "response",
-                        "url": res.url,
-                        "status": res.status,
-                        "content_type": res.headers.get("content-type", ""),
-                        "timestamp": time.time(),
-                    })
-                    if len(self._network_logs) > 500:
-                        self._network_logs.pop(0)
-
-                self._page.on("request", _on_request)
-                self._page.on("response", _on_response)
-            return self._page
-
-    def get_info(self) -> Dict[str, Any]:
-        """Thread-safe query of active browser url and title."""
-        if self._page is None:
-            return {"url": "", "title": ""}
-        try:
-            return self._run(lambda: {"url": self._page.url if self._page else "", "title": self._page.title() if self._page else ""})
-        except Exception:
-            return {"url": "", "title": ""}
-
-    def navigate(self, url: str, timeout_ms: int = 30000) -> Dict[str, Any]:
-        """Navigate to URL and return title and status."""
-        restricted, reason = _is_restricted_url(url)
-        if restricted:
-            return {"isError": True, "error": reason}
-        return self._run(self._navigate_internal, url, timeout_ms)
-
-    def _navigate_internal(self, url: str, timeout_ms: int) -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            resp = page.goto(url, timeout=timeout_ms)
-            status = resp.status if resp else 200
-            return {
-                "isError": False,
-                "url": page.url,
-                "status": status,
-                "title": page.title(),
-            }
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def inspect_dom(self, selector: str = "body") -> Dict[str, Any]:
-        """Extract semantic interactive elements from DOM tree."""
-        return self._run(self._inspect_dom_internal, selector)
-
-    def _inspect_dom_internal(self, selector: str = "body") -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            script = """
-            (sel) => {
-                const root = document.querySelector(sel) || document.body;
-                const items = [];
-                const nodes = root.querySelectorAll('button, a, input, select, textarea, [role="button"], h1, h2, h3, p');
-                nodes.forEach((el, idx) => {
-                    if (idx > 200) return;
-                    const r = el.getBoundingClientRect();
-                    const visible = r.width > 0 && r.height > 0 && window.getComputedStyle(el).display !== 'none';
-                    if (!visible) return;
-                    items.push({
-                        tag: el.tagName.toLowerCase(),
-                        id: el.id || '',
-                        text: (el.innerText || el.value || '').trim().slice(0, 100),
-                        type: el.type || '',
-                        href: el.href || '',
-                        box: { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }
-                    });
-                });
-                return { count: items.length, elements: items };
-            }
-            """
-            res = page.evaluate(script, selector)
-            return {"isError": False, "selector": selector, **res}
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def click_element(self, selector: str, timeout_ms: int = 15000) -> Dict[str, Any]:
-        """Click element in DOM matching selector."""
-        return self._run(self._click_element_internal, selector, timeout_ms)
-
-    def _click_element_internal(self, selector: str, timeout_ms: int) -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            page.click(selector, timeout=timeout_ms)
-            return {"isError": False, "selector": selector, "clicked": True}
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def type_element(self, selector: str, text: str, delay_ms: float = 10.0, timeout_ms: int = 15000) -> Dict[str, Any]:
-        """Type text into element matching selector."""
-        return self._run(self._type_element_internal, selector, text, delay_ms, timeout_ms)
-
-    def _type_element_internal(self, selector: str, text: str, delay_ms: float, timeout_ms: int) -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            page.fill(selector, text, timeout=timeout_ms)
-            return {"isError": False, "selector": selector, "typed_length": len(text)}
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def capture_screenshot(self, path: Optional[str] = None, full_page: bool = False) -> Dict[str, Any]:
-        """Capture browser page screenshot."""
-        return self._run(self._capture_screenshot_internal, path, full_page)
-
-    def _capture_screenshot_internal(self, path: Optional[str], full_page: bool) -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            png_bytes = page.screenshot(path=path, full_page=full_page)
-            b64 = base64.b64encode(png_bytes).decode("ascii")
-            return {
-                "isError": False,
-                "size_bytes": len(png_bytes),
-                "path": path,
-                "base64": b64,
-                "sha256": hashlib.sha256(png_bytes).hexdigest(),
-            }
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def print_pdf(self, path: Optional[str] = None) -> Dict[str, Any]:
-        """Print active page to PDF document."""
-        return self._run(self._print_pdf_internal, path)
-
-    def _print_pdf_internal(self, path: Optional[str]) -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            pdf_bytes = page.pdf(path=path)
-            return {
-                "isError": False,
-                "size_bytes": len(pdf_bytes),
-                "path": path,
-                "sha256": hashlib.sha256(pdf_bytes).hexdigest(),
-            }
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def fill_form(
-        self,
-        fields: Dict[str, str],
-        form_selector: Optional[str] = None,
-        submit: bool = False,
-        timeout_ms: int = 15000,
-    ) -> Dict[str, Any]:
-        """Fill multiple form fields and optionally submit."""
-        return self._run(self._fill_form_internal, fields, form_selector, submit, timeout_ms)
-
-    def _fill_form_internal(
-        self,
-        fields: Dict[str, str],
-        form_selector: Optional[str],
-        submit: bool,
-        timeout_ms: int,
-    ) -> Dict[str, Any]:
-        filled = []
-        try:
-            page = self._ensure_browser()
-            for sel, val in fields.items():
-                target = f"{form_selector} {sel}" if form_selector else sel
-                page.fill(target, str(val), timeout=timeout_ms)
-                filled.append(sel)
-            if submit:
-                if form_selector:
-                    page.eval_on_selector(form_selector, "form => form.submit()")
-                else:
-                    page.keyboard.press("Enter")
-            return {"isError": False, "filled": filled, "count": len(filled), "submitted": submit}
-        except Exception as exc:
-            return {"isError": True, "error": str(exc), "filled": filled}
-
-    def scroll_until_visible(
-        self,
-        selector: str,
-        max_scrolls: int = 10,
-        scroll_step: int = 400,
-        timeout_ms: int = 5000,
-    ) -> Dict[str, Any]:
-        """Scroll down page until element matching selector becomes visible."""
-        return self._run(self._scroll_until_visible_internal, selector, max_scrolls, scroll_step, timeout_ms)
-
-    def _scroll_until_visible_internal(
-        self,
-        selector: str,
-        max_scrolls: int,
-        scroll_step: int,
-        timeout_ms: int,
-    ) -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            for i in range(max_scrolls):
-                if page.is_visible(selector):
-                    return {"isError": False, "selector": selector, "visible": True, "scrolls": i}
-                page.mouse.wheel(0, scroll_step)
-                time.sleep(0.1)
-            is_vis = page.is_visible(selector)
-            return {"isError": False, "selector": selector, "visible": is_vis, "scrolls": max_scrolls}
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def extract_table_data(self, selector: str = "table") -> Dict[str, Any]:
-        """Extract structured tabular data from table element."""
-        return self._run(self._extract_table_data_internal, selector)
-
-    def _extract_table_data_internal(self, selector: str = "table") -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            script = """
-            (sel) => {
-                const tbl = document.querySelector(sel);
-                if (!tbl) return { found: false, headers: [], rows: [] };
-                const headers = [];
-                tbl.querySelectorAll("th").forEach(th => headers.push(th.innerText.trim()));
-                const rows = [];
-                tbl.querySelectorAll("tbody tr, tr").forEach(tr => {
-                    const row = [];
-                    tr.querySelectorAll("td").forEach(td => row.push(td.innerText.trim()));
-                    if (row.length > 0) rows.push(row);
-                });
-                return { found: true, headers: headers, rows: rows, count: rows.length };
-            }
-            """
-            res = page.evaluate(script, selector)
-            if not res.get("found"):
-                return {"isError": True, "error": f"Table matching '{selector}' not found"}
-            return {
-                "isError": False,
-                "selector": selector,
-                "headers": res.get("headers", []),
-                "rows": res.get("rows", []),
-                "row_count": len(res.get("rows", [])),
-            }
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def drag_and_drop(self, source_selector: str, target_selector: str, timeout_ms: int = 15000) -> Dict[str, Any]:
-        """Perform drag and drop between DOM elements."""
-        return self._run(self._drag_and_drop_internal, source_selector, target_selector, timeout_ms)
-
-    def _drag_and_drop_internal(self, source_selector: str, target_selector: str, timeout_ms: int = 15000) -> Dict[str, Any]:
-        try:
-            page = self._ensure_browser()
-            page.drag_and_drop(source_selector, target_selector, timeout=timeout_ms)
-            return {"isError": False, "source": source_selector, "target": target_selector, "dropped": True}
-        except Exception as exc:
-            return {"isError": True, "error": str(exc)}
-
-    def get_network_logs(self, limit: int = 50) -> Dict[str, Any]:
-        """Retrieve recorded network traffic logs."""
-        with self._lock:
-            entries = list(self._network_logs[-limit:])
-            return {"isError": False, "count": len(entries), "logs": entries}
-
-    def close(self) -> None:
-        """Close active browser and contexts."""
-        with self._lock:
-            try:
-                self._executor.submit(self._close_internal).result(timeout=5.0)
-            except Exception:
-                pass
-            self._executor.shutdown(wait=False)
-            self._executor = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="hydra-playwright")
-
-    def _close_internal(self) -> None:
-        if self._page:
-            try:
-                self._page.close()
-            except Exception:
-                pass
-            self._page = None
-        if self._context:
-            try:
-                self._context.close()
-            except Exception:
-                pass
-            self._context = None
-        if self._browser:
-            try:
-                self._browser.close()
-            except Exception:
-                pass
-            self._browser = None
-        if self._playwright:
-            try:
-                self._playwright.stop()
-            except Exception:
-                pass
-            self._playwright = None
-
-
 class ComputerUseEngine:
     """
     Unified Sovereign Computer Use and Desktop Automation Engine.
-    Combines coordinate safety bounds, OS controller, screen capture, and browser automation.
+    Combines coordinate safety bounds, OS controller, and screen capture.
     """
 
     def __init__(self) -> None:
         self.bounds = CoordinateBounds()
         self.os = OSController(self.bounds)
         self.screen = ScreenCaptureEngine(self.bounds)
-        self.browser = PlaywrightAutomationBridge(headless=True)
         self._lock = threading.RLock()
         self.reset_telemetry()
 
@@ -1278,42 +871,6 @@ class ComputerUseEngine:
                 else:
                     return {"isError": True, "error": f"Unknown window sub_action: {sub}"}
 
-            elif act in ("browser_navigate", "browse"):
-                url = kwargs.get("url", "")
-                if not url:
-                    return {"isError": True, "error": "Parameter url required"}
-                return self.browser.navigate(url)
-
-            elif act in ("browser_inspect", "inspect_dom"):
-                selector = kwargs.get("selector", "body")
-                return self.browser.inspect_dom(selector=selector)
-
-            elif act in ("browser_click", "click_element"):
-                selector = kwargs.get("selector", "")
-                if not selector:
-                    return {"isError": True, "error": "Parameter selector required"}
-                return self.browser.click_element(selector)
-
-            elif act in ("browser_type", "type_element"):
-                selector = kwargs.get("selector", "")
-                text = kwargs.get("text", "")
-                if not selector:
-                    return {"isError": True, "error": "Parameter selector required"}
-                return self.browser.type_element(selector, text)
-
-            elif act in ("browser_screenshot", "page_screenshot"):
-                path = kwargs.get("path")
-                full_page = bool(kwargs.get("full_page", False))
-                return self.browser.capture_screenshot(path=path, full_page=full_page)
-
-            elif act in ("browser_pdf", "print_pdf"):
-                path = kwargs.get("path")
-                return self.browser.print_pdf(path=path)
-
-            elif act in ("browser_network", "network_logs"):
-                limit = int(kwargs.get("limit", 50))
-                return self.browser.get_network_logs(limit=limit)
-
             elif act == "add_fence":
                 label = kwargs.get("label", "restricted")
                 x1 = int(kwargs.get("x1", 0))
@@ -1324,27 +881,7 @@ class ComputerUseEngine:
                 return {"isError": False, "label": label, "fences": self.bounds.list_fences()}
 
 
-            elif act in ("fill_form", "browser_fill_form"):
-                fields = kwargs.get("fields", {})
-                form_sel = kwargs.get("form_selector")
-                sub = bool(kwargs.get("submit", False))
-                return self.browser.fill_form(fields, form_selector=form_sel, submit=sub)
-
-            elif act in ("scroll_until_visible", "browser_scroll_until_visible"):
-                selector = kwargs.get("selector", "")
-                max_s = int(kwargs.get("max_scrolls", 10))
-                step = int(kwargs.get("scroll_step", 400))
-                return self.browser.scroll_until_visible(selector, max_scrolls=max_s, scroll_step=step)
-
-            elif act in ("extract_table_data", "browser_extract_table"):
-                selector = kwargs.get("selector", "table")
-                return self.browser.extract_table_data(selector=selector)
-
             elif act in ("safe_drag_and_drop", "drag_and_drop"):
-                src_sel = kwargs.get("source_selector") or kwargs.get("source")
-                tgt_sel = kwargs.get("target_selector") or kwargs.get("target")
-                if src_sel and tgt_sel:
-                    return self.browser.drag_and_drop(str(src_sel), str(tgt_sel))
                 fc = kwargs.get("from_coord") or (int(kwargs.get("from_x", kwargs.get("start_x", 0))), int(kwargs.get("from_y", kwargs.get("start_y", 0))))
                 tc = kwargs.get("to_coord") or (int(kwargs.get("to_x", kwargs.get("end_x", 100))), int(kwargs.get("to_y", kwargs.get("end_y", 100))))
                 stp = int(kwargs.get("steps", 10))
@@ -1418,31 +955,6 @@ class ComputerUseEngine:
         return self.os.mouse_drag(fx, fy, tx, ty, steps=steps, button=button)
 
 
-    def fill_form(
-        self,
-        fields: Dict[str, str],
-        form_selector: Optional[str] = None,
-        submit: bool = False,
-    ) -> Dict[str, Any]:
-        """Composite action: auto-fill web form fields."""
-        return self.browser.fill_form(fields=fields, form_selector=form_selector, submit=submit)
-
-    def scroll_until_visible(
-        self,
-        selector: str,
-        max_scrolls: int = 10,
-        scroll_step: int = 400,
-        timeout_ms: int = 5000,
-    ) -> Dict[str, Any]:
-        """Composite action: scroll page until target element visible."""
-        return self.browser.scroll_until_visible(
-            selector=selector, max_scrolls=max_scrolls, scroll_step=scroll_step, timeout_ms=timeout_ms
-        )
-
-    def extract_table_data(self, selector: str = "table") -> Dict[str, Any]:
-        """Composite action: extract structured table dataset."""
-        return self.browser.extract_table_data(selector=selector)
-
     def find_window_by_title_pattern(
         self, pattern: str, visible_only: bool = True
     ) -> Dict[str, Any]:
@@ -1488,5 +1000,4 @@ def reset_computer_use_engine() -> None:
     """Reset global ComputerUseEngine instance."""
     global _GLOBAL_COMPUTER_USE_ENGINE
     if _GLOBAL_COMPUTER_USE_ENGINE is not None:
-        _GLOBAL_COMPUTER_USE_ENGINE.browser.close()
         _GLOBAL_COMPUTER_USE_ENGINE = None
